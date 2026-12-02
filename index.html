@@ -1,0 +1,3205 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title id="htmlPageTitle">Seguimiento de Proyectos Operacionales · UTP</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=Inter+Tight:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+<style>
+:root{
+  --bg:#ffffff;
+  --bg-soft:#f6f5f3;
+  --sidebar-bg:#fbfaf8;
+  --ink:#1c1c1a;
+  --muted:#6b6b67;
+  --muted-2:#8c8b86;
+  --border:#e7e5e0;
+  --border-soft:#efeee9;
+  --red:#c8161c;
+  --red-dark:#9c1014;
+  --red-soft:#fbe9e8;
+  --green:#1f8a4c;
+  --green-soft:#e5f5eb;
+  --amber:#b4780a;
+  --amber-soft:#fbf0da;
+  --danger:#c23b3b;
+  --danger-soft:#fbeaea;
+  --card-shadow: 0 1px 2px rgba(20,20,18,0.04);
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) {
+    --bg:#171614;
+    --bg-soft:#1e1d1a;
+    --sidebar-bg:#131211;
+    --ink:#f2f1ed;
+    --muted:#a9a79f;
+    --muted-2:#8c8b86;
+    --border:#33322d;
+    --border-soft:#2a2925;
+    --red:#e5484d;
+    --red-dark:#ff6b6f;
+    --red-soft:#3a1c1c;
+    --green:#4cc785;
+    --green-soft:#123321;
+    --amber:#e2ad4b;
+    --amber-soft:#3a2c11;
+    --danger:#e8797c;
+    --danger-soft:#3a1c1c;
+    --card-shadow: 0 1px 2px rgba(0,0,0,0.3);
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#171614;
+  --bg-soft:#1e1d1a;
+  --sidebar-bg:#131211;
+  --ink:#f2f1ed;
+  --muted:#a9a79f;
+  --muted-2:#8c8b86;
+  --border:#33322d;
+  --border-soft:#2a2925;
+  --red:#e5484d;
+  --red-dark:#ff6b6f;
+  --red-soft:#3a1c1c;
+  --green:#4cc785;
+  --green-soft:#123321;
+  --amber:#e2ad4b;
+  --amber-soft:#3a2c11;
+  --danger:#e8797c;
+  --danger-soft:#3a1c1c;
+  --card-shadow: 0 1px 2px rgba(0,0,0,0.3);
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.tabular{font-variant-numeric:tabular-nums;}
+h1,h2,h3,h4{font-family:'Inter Tight','Inter',sans-serif; margin:0; letter-spacing:-0.01em;}
+a{color:inherit;}
+button{font-family:inherit;}
+
+/* ---------- Layout ---------- */
+.app{display:flex; min-height:100vh;}
+.sidebar{
+  width:272px; flex:none;
+  background:var(--sidebar-bg);
+  border-right:1px solid var(--border);
+  padding:20px 14px 24px;
+  position:sticky; top:0; height:100vh; overflow-y:auto;
+}
+.brand{display:flex; align-items:center; gap:10px; padding:4px 8px 18px;}
+.brand img{height:72px; width:auto; display:block; object-fit:contain;}
+.brand-text{font-size:12.5px; line-height:1.3; color:var(--muted);}
+.brand-text strong{display:block; font-size:13.5px; color:var(--ink); font-weight:700;}
+
+.nav-group{margin-top:14px;}
+.nav-group-label{
+  font-size:11px; font-weight:700; color:var(--muted-2);
+  padding:6px 10px; text-transform:uppercase; letter-spacing:0.06em;
+}
+.nav-item{
+  display:flex; align-items:center; gap:9px;
+  width:100%; text-align:left; border:none; background:none; cursor:pointer;
+  padding:8px 10px; border-radius:7px; color:var(--ink);
+  font-size:13.5px; font-weight:500;
+  margin-bottom:1px;
+}
+.nav-item .dot{width:6px; height:6px; border-radius:50%; background:var(--border); flex:none;}
+.nav-item:hover{background:var(--bg-soft);}
+.nav-item.active{background:var(--red-soft); color:var(--red-dark); font-weight:700;}
+.nav-item.active .dot{background:var(--red);}
+.nav-item.top{font-weight:700; font-size:14px;}
+
+.main{flex:1; min-width:0; display:flex; flex-direction:column;}
+.topbar{
+  position:sticky; top:0; z-index:5;
+  background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--border);
+  padding:16px 32px; display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.topbar-titles .eyebrow{font-size:12px; color:var(--muted); font-weight:600;}
+.topbar-titles h1{font-size:20px; font-weight:800;}
+.corte-badge{
+  font-size:12px; font-weight:600; color:var(--muted);
+  background:var(--bg-soft); border:1px solid var(--border);
+  padding:6px 12px; border-radius:20px; white-space:nowrap;
+}
+.menu-toggle{display:none;}
+
+.content{padding:26px 32px 60px; max-width:1180px;}
+.section{display:none;}
+.section.active{display:block;}
+.section-intro{margin-bottom:22px;}
+.section-intro p{color:var(--muted); font-size:14px; margin:4px 0 0;}
+
+/* ---------- KPI cards ---------- */
+.kpi-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-bottom:22px;}
+.kpi-card{
+  background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
+  padding:16px 18px; box-shadow:var(--card-shadow);
+}
+.kpi-card .num{font-size:26px; font-weight:800; font-family:'Inter Tight',sans-serif;}
+.kpi-card .label{font-size:12.5px; color:var(--muted); margin-top:3px; font-weight:600;}
+
+/* gallery kpi (resumen) */
+.gallery-row{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:16px; margin-bottom:26px;}
+.gallery-card{
+  border:1px solid var(--border); border-radius:14px; overflow:hidden; background:var(--bg);
+  box-shadow:var(--card-shadow); cursor:pointer; transition:transform .15s ease, box-shadow .15s ease;
+}
+.gallery-card:hover{transform:translateY(-2px); box-shadow:0 6px 18px rgba(20,20,18,0.10);}
+.gallery-card img{width:100%; height:130px; object-fit:cover; display:block;}
+.gallery-card .gc-body{padding:14px 16px 16px;}
+.gallery-card .gc-kicker{font-size:11.5px; font-weight:700; color:var(--red); text-transform:uppercase; letter-spacing:0.04em;}
+.gallery-card .gc-title{font-size:15px; font-weight:700; margin-top:3px;}
+.gallery-card .gc-sub{font-size:12.5px; color:var(--muted); margin-top:2px;}
+.gallery-card .gc-num{font-size:28px; font-weight:800; margin-top:10px; font-family:'Inter Tight',sans-serif;}
+
+.quicknav{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px;}
+.quicknav-card{
+  border:1px solid var(--border); border-radius:var(--radius); padding:14px 16px; background:var(--bg);
+  cursor:pointer; text-align:left;
+}
+.quicknav-card:hover{border-color:var(--red);}
+.quicknav-card .qn-title{font-weight:700; font-size:13.5px;}
+.quicknav-card .qn-meta{font-size:12px; color:var(--muted); margin-top:3px;}
+.quicknav-card .qn-arrow{float:right; color:var(--muted-2);}
+
+/* ---------- Cards / blocks ---------- */
+.block{
+  background:var(--bg); border:1px solid var(--border); border-radius:var(--radius);
+  padding:18px 20px; margin-bottom:20px; box-shadow:var(--card-shadow);
+}
+.block-title{font-size:14.5px; font-weight:700; margin-bottom:2px;}
+.block-sub{font-size:12.5px; color:var(--muted); margin-bottom:14px;}
+.two-col{display:grid; grid-template-columns:1.3fr 1fr; gap:16px;}
+@media (max-width:860px){ .two-col{grid-template-columns:1fr;} }
+
+/* ---------- Bars ---------- */
+.bar-row{display:flex; align-items:center; gap:10px; margin-bottom:10px; font-size:13px;}
+.bar-row:last-child{margin-bottom:0;}
+.bar-label{width:170px; flex:none; color:var(--ink); font-size:12.5px;}
+.bar-track{flex:1; height:9px; background:var(--bg-soft); border-radius:6px; overflow:hidden;}
+.bar-fill{height:100%; background:var(--red); border-radius:6px;}
+.bar-val{width:42px; flex:none; text-align:right; font-weight:700; font-size:12.5px;}
+
+.stacked-bar{display:flex; height:14px; border-radius:7px; overflow:hidden; background:var(--bg-soft); margin:6px 0 12px;}
+.stacked-seg{height:100%;}
+.legend{display:flex; flex-wrap:wrap; gap:14px; font-size:12.5px;}
+.legend-item{display:flex; align-items:center; gap:6px; color:var(--muted);}
+.legend-dot{width:9px; height:9px; border-radius:2px; flex:none;}
+
+.progress-mini{display:flex; align-items:center; gap:8px; min-width:120px;}
+.progress-mini .track{flex:1; height:7px; border-radius:5px; background:var(--bg-soft); overflow:hidden;}
+.progress-mini .fill{height:100%; border-radius:5px; background:var(--red);}
+.progress-mini .pct{font-size:12px; font-weight:700; width:36px; text-align:right; flex:none;}
+
+
+/* ---------- Cobertura · encabezado unificado con tablas del dashboard ---------- */
+#tblCobertura thead th{
+  background:var(--bg-soft);
+  color:var(--muted);
+  font-family:'Inter',system-ui,-apple-system,sans-serif;
+  font-size:11.5px;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.02em;
+  padding:9px 12px;
+  border-bottom:1px solid var(--border);
+  border-left:none;
+  border-right:none;
+  text-align:left;
+  vertical-align:middle;
+}
+#tblCobertura thead .cob-head-basic,
+#tblCobertura thead .cob-head-group,
+#tblCobertura thead .cob-head-sub{
+  font-size:11.5px;
+  padding:9px 12px;
+  line-height:1.35;
+  border-left:none;
+  border-right:none;
+}
+#tblCobertura thead .cob-head-group{text-align:center;}
+
+/* ---------- Tables ---------- */
+.table-wrap{overflow-x:auto; border:1px solid var(--border); border-radius:var(--radius);}
+table{border-collapse:collapse; width:100%; font-size:12.8px; white-space:nowrap;}
+thead th{
+  position:sticky; top:0; background:var(--bg-soft); text-align:left; font-weight:700;
+  padding:9px 12px; border-bottom:1px solid var(--border); color:var(--ink); font-size:11.5px;
+  text-transform:uppercase; letter-spacing:0.02em; color:var(--muted);
+}
+tbody td{padding:8px 12px; border-bottom:1px solid var(--border-soft);}
+tbody tr:last-child td{border-bottom:none;}
+tbody tr.total-row td{font-weight:800; background:var(--bg-soft); position:sticky; bottom:0;}
+tbody tr.child-row td:first-child{color:var(--muted); font-weight:400; padding-left:26px;}
+tbody tr:hover td{background:var(--bg-soft);}
+.name-cell{white-space:normal; min-width:220px;}
+
+.pill{display:inline-block; padding:2px 9px; border-radius:20px; font-size:11.5px; font-weight:700;}
+.pill-green{background:var(--green-soft); color:var(--green);}
+.pill-amber{background:var(--amber-soft); color:var(--amber);}
+.pill-red{background:var(--danger-soft); color:var(--danger);}
+.pill-neutral{background:var(--bg-soft); color:var(--muted);}
+
+/* ---------- Filters ---------- */
+.filters{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px;}
+.filters input[type="text"], .filters select{
+  font-family:inherit; font-size:12.8px; padding:7px 11px; border-radius:7px;
+  border:1px solid var(--border); background:var(--bg); color:var(--ink);
+}
+.filters input[type="text"]{min-width:200px;}
+.filters input:focus, .filters select:focus{outline:2px solid var(--red); outline-offset:-1px;}
+
+/* ---------- Photos ---------- */
+.photo-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;}
+.photo-grid img{width:100%; height:210px; object-fit:cover; border-radius:10px; border:1px solid var(--border); display:block;}
+.photo-single img{width:100%; max-height:360px; object-fit:cover; border-radius:12px; border:1px solid var(--border); display:block;}
+.photo-caption{font-size:12px; color:var(--muted); margin-top:6px;}
+
+.stars{color:#e3a638; letter-spacing:1px; font-size:14px;}
+.stars .empty{color:var(--border);}
+
+.badge-row{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;}
+.badge{font-size:12px; padding:5px 10px; border-radius:7px; background:var(--bg-soft); border:1px solid var(--border); font-weight:600;}
+
+footer.foot{padding:26px 32px 50px; color:var(--muted-2); font-size:11.5px; border-top:1px solid var(--border); margin-top:10px;}
+
+/* ---------- Mobile ---------- */
+@media (max-width:900px){
+  .sidebar{
+    position:fixed; left:0; top:0; height:100vh; z-index:20; transform:translateX(-104%);
+    transition:transform .2s ease; box-shadow:0 0 0 100vmax rgba(0,0,0,0);
+    width:78vw; max-width:300px;
+  }
+  .sidebar.open{transform:translateX(0); box-shadow:0 0 0 100vmax rgba(0,0,0,0.35);}
+  .menu-toggle{
+    display:inline-flex; align-items:center; justify-content:center;
+    width:34px; height:34px; border-radius:8px; border:1px solid var(--border);
+    background:var(--bg); cursor:pointer; flex:none;
+  }
+  .topbar{padding:14px 16px;}
+  .topbar-titles h1{font-size:17px;}
+  .content{padding:18px 16px 50px;}
+  .bar-label{width:120px;}
+  footer.foot{padding:20px 16px 40px;}
+}
+
+/* Cumplimiento de Rondas: mismos colores, formato tipo píldora */
+.rondas-cumplimiento{
+  font-weight:700;
+  text-align:center;
+  padding:8px 10px !important;
+  min-width:86px;
+  background:transparent !important;
+  color:inherit;
+}
+.rondas-cumplimiento .pct-value{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:58px;
+  padding:3px 11px;
+  border-radius:999px;
+  font-weight:700;
+  line-height:1.15;
+}
+.rondas-cumplimiento.cumpl-green .pct-value{
+  background:#9ddbd3;
+  color:#173b39;
+}
+.rondas-cumplimiento.cumpl-amber .pct-value{
+  background:#f0e19a;
+  color:#514a22;
+}
+.rondas-cumplimiento.cumpl-red .pct-value{
+  background:#eba0ab;
+  color:#5b252d;
+}
+
+
+/* Multi-selección de estado · únicamente Resumen de Iniciativas */
+#sec-mejoras-resumen .mej-multi-filter{position:relative;min-width:220px;}
+#sec-mejoras-resumen .mej-multi-trigger{width:100%;min-width:220px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;text-align:left;cursor:pointer;}
+#sec-mejoras-resumen .mej-multi-trigger:hover{background:var(--bg-soft);}
+#sec-mejoras-resumen .mej-multi-menu{display:none;position:absolute;z-index:50;top:calc(100% + 5px);left:0;min-width:100%;padding:8px;background:var(--bg);border:1px solid var(--border);border-radius:9px;box-shadow:0 8px 24px rgba(20,20,18,.12);}
+#sec-mejoras-resumen .mej-multi-filter.open .mej-multi-menu{display:block;}
+#sec-mejoras-resumen .mej-multi-option{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:6px;cursor:pointer;white-space:nowrap;}
+#sec-mejoras-resumen .mej-multi-option:hover{background:var(--bg-soft);}
+#sec-mejoras-resumen .mej-multi-option input{accent-color:var(--red);}
+#sec-mejoras-resumen .mej-multi-chevron{font-size:12px;color:var(--muted);}
+
+/* Iniciativas Estratégicas: oculta periodos sin datos según el filtro activo */
+.mej-col-hidden{display:none !important;}
+</style>
+
+
+<style id="project-detail-v5-style">
+.project-detail{
+  width:100%;
+}
+.project-detail .section-intro{
+  margin-bottom:18px;
+}
+.project-detail-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.72fr) minmax(330px,1fr);
+  gap:16px;
+  align-items:stretch;
+}
+.project-main-photo,
+.project-secondary-photo{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  overflow:hidden;
+  box-shadow:var(--card-shadow);
+}
+.project-main-photo img,
+.project-secondary-photo img{
+  width:100%;
+  height:100%;
+  display:block;
+  object-fit:cover;
+  image-rendering:auto;
+}
+.project-main-photo{
+  min-height:450px;
+}
+.project-main-photo img{
+  aspect-ratio:1.48 / 1;
+}
+.project-detail-side{
+  min-width:0;
+  display:grid;
+  grid-template-rows:auto 1fr;
+  gap:16px;
+}
+.project-secondary-photo{
+  height:auto;
+  min-height:235px;
+}
+.project-secondary-photo img{
+  aspect-ratio:1.62 / 1;
+}
+.project-status-card{
+  background:var(--bg);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:20px 22px;
+  box-shadow:var(--card-shadow);
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  min-height:215px;
+}
+.project-status-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  margin-bottom:24px;
+}
+.project-status-head h2{
+  font-family:'Inter Tight','Inter',sans-serif;
+  font-size:17px;
+  line-height:1.2;
+  font-weight:800;
+  color:var(--ink);
+}
+.project-date{
+  flex:none;
+  background:var(--red);
+  color:#fff;
+  border-radius:6px;
+  padding:8px 17px;
+  font-size:11.5px;
+  line-height:1;
+  font-weight:800;
+  white-space:nowrap;
+}
+.project-progress-row{
+  margin-bottom:22px;
+}
+.project-progress-row:last-child{
+  margin-bottom:0;
+}
+.project-progress-label{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:7px;
+  color:var(--muted);
+  font-size:12.5px;
+  font-weight:600;
+}
+.project-progress-label strong{
+  color:var(--ink);
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+}
+.project-progress-track{
+  height:9px;
+  width:100%;
+  background:var(--bg-soft);
+  border-radius:0;
+  overflow:hidden;
+}
+.project-progress-fill{
+  height:100%;
+  background:var(--red);
+  border-radius:0;
+  transition:width .2s ease;
+}
+ .project-purchases-fill{
+  background:var(--ink);
+}
+.project-implementation-row{
+  margin-bottom:22px;
+}
+.project-follow-link{
+  display:block;
+  width:100%;
+  margin-top:0;
+  padding:9px 12px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:var(--bg);
+  color:var(--red-dark);
+  text-align:center;
+  font-size:12px;
+  font-weight:700;
+  text-decoration:none;
+}
+.project-follow-link:hover{
+  background:var(--red-soft);
+  border-color:var(--red);
+}
+@media (max-width:900px){
+  .project-detail-grid{
+    grid-template-columns:1fr;
+  }
+  .project-main-photo{
+    min-height:0;
+  }
+  .project-detail-side{
+    grid-template-rows:auto auto;
+  }
+}
+.project-follow-link.project-link-pending{color:var(--muted);background:var(--bg-soft);cursor:default;}
+</style>
+
+
+<style id="implementaciones-gallery-style">
+/* IMPLEMENTACIONES: tarjetas limpias, usando las imágenes originales de la exportación de Notion */
+.content:has(#sec-mejoras-ate.active){max-width:none;}
+#sec-mejoras-ate{width:100%; overflow-x:hidden;}
+#sec-mejoras-ate .implementaciones-gallery{overflow-x:hidden;}
+.implementaciones-gallery{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:12px;
+  width:100%;
+  padding:0 14px;
+  box-sizing:border-box;
+}
+.implementacion-tab{
+  display:block;
+  min-width:0;
+  border:1px solid var(--border);
+  border-radius:9px;
+  overflow:hidden;
+  background:var(--bg);
+  box-shadow:var(--card-shadow);
+  text-decoration:none;
+  transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+}
+.implementacion-tab:hover{
+  transform:translateY(-2px);
+  box-shadow:0 6px 18px rgba(20,20,18,.10);
+  border-color:var(--red);
+}
+.implementacion-tab img{
+  display:block;
+  width:100%;
+  height:118px;
+  object-fit:cover;
+  background:var(--bg-soft);
+}
+.implementacion-info{
+  padding:8px 9px 9px;
+  min-height:58px;
+}
+.implementacion-title{
+  color:var(--ink);
+  font-size:10.5px;
+  line-height:1.25;
+  font-weight:600;
+  min-height:27px;
+  overflow:hidden;
+}
+.implementacion-progress{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  margin-top:7px;
+}
+.implementacion-pct{
+  flex:none;
+  width:40px;
+  color:var(--muted);
+  font-size:9.5px;
+  line-height:1;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+  display:inline-block;
+}
+.implementacion-track{
+  flex:1;
+  height:3px;
+  background:var(--bg-soft);
+  border-radius:3px;
+  overflow:hidden;
+}
+.implementacion-fill{
+  height:100%;
+  background:var(--red);
+  border-radius:3px;
+}
+@media (max-width:1500px){
+  .implementaciones-gallery{grid-template-columns:repeat(8,minmax(140px,1fr));}
+}
+@media (max-width:1200px){
+  .implementaciones-gallery{grid-template-columns:repeat(6,minmax(145px,1fr));}
+}
+@media (max-width:900px){
+  .implementaciones-gallery{grid-template-columns:repeat(4,minmax(140px,1fr));}
+}
+@media (max-width:650px){
+  .implementaciones-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .implementacion-tab img{height:145px;}
+}
+.implementaciones-filter-bar{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:0 14px 14px;
+}
+.implementaciones-filter-bar input[type="text"]{
+  min-width:200px;
+  padding:7px 11px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:inherit;
+  font-size:12.8px;
+}
+.implementaciones-filter-bar input[type="text"]:focus{
+  outline:2px solid var(--red);
+  outline-offset:-1px;
+}
+@media (max-width:650px){
+  .implementaciones-filter-bar{margin:0 14px 12px;}
+  .implementaciones-filter-bar input[type="text"]{min-width:0;flex:1;}
+}
+</style>
+
+<style id="ssgg-cover-style">
+/* ===== Carátula agregada: no modifica el contenido del dashboard ===== */
+/* Usa TT Squares cuando la fuente está instalada en el equipo. */
+@font-face{
+  font-family:'TT Squares';
+  src:local('TT Squares'), local('TT-Squares'), local('TTSquares');
+  font-style:normal;
+  font-weight:100 900;
+  font-display:swap;
+}
+.cover-page{
+  position:relative;
+  min-height:100vh;
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+  background-color:#fff;
+  background-image:
+    radial-gradient(ellipse at center, rgba(255,255,255,.995) 0%, rgba(255,255,255,.98) 42%, rgba(255,255,255,.60) 72%, rgba(255,255,255,.20) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Crect width='23' height='23' x='0' y='0' fill='%23f5f5f5'/%3E%3C/svg%3E");
+  color:#080808;
+  font-family:'TT Squares','Inter',system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+}
+.cover-page.is-hidden{display:none;}
+#coverPage:not(.is-hidden) + .app{display:none;}
+.cover-page::after{
+  content:'';
+  position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(ellipse at center, transparent 0%, transparent 60%, rgba(255,255,255,.2) 100%);
+}
+.cover-shell{
+  position:relative; z-index:1;
+  width:min(940px,86vw);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  padding:clamp(18px,3.8vh,34px) 0 clamp(22px,4.5vh,40px);
+}
+.cover-logo{
+  width:clamp(205px,14vw,275px); max-width:46vw; height:auto; display:block;
+  margin:0 auto clamp(28px,5vh,46px);
+  filter:contrast(1.03);
+}
+.cover-title{
+  margin:0 0 clamp(28px,4.8vh,42px);
+  max-width:860px;
+  font-family:'TT Squares','Inter Tight','Inter',sans-serif;
+  font-size:clamp(44px,min(4.55vw,8.5vh),70px);
+  line-height:1.02;
+  letter-spacing:-.035em;
+  font-weight:800;
+  color:#050505;
+}
+.cover-project-btn{
+  position:relative;
+  width:min(750px,74vw);
+  min-height:clamp(82px,12vh,96px);
+  display:flex; align-items:center; justify-content:space-between; gap:24px;
+  border:1.5px solid #c9c9c9;
+  border-radius:12px;
+  padding:0 clamp(28px,2.5vw,38px) 0 clamp(32px,2.8vw,42px);
+  background:rgba(255,255,255,.91);
+  color:#0b0b0b;
+  cursor:pointer;
+  box-shadow:0 1px 2px rgba(0,0,0,.03);
+  transition:transform .18s ease, border-color .18s ease, box-shadow .18s ease, background .18s ease;
+}
+.cover-project-btn::before{
+  content:''; position:absolute; left:-1.5px; top:-1.5px; bottom:-1.5px; width:8px;
+  background:#e70033; border-radius:12px 0 0 12px;
+}
+.cover-project-btn:hover{
+  transform:translateY(-2px);
+  border-color:#b8b8b8;
+  box-shadow:0 10px 28px rgba(0,0,0,.08);
+  background:#fff;
+}
+.cover-project-btn:focus-visible{outline:3px solid rgba(231,0,51,.28); outline-offset:4px;}
+.cover-project-label{
+  font-family:'TT Squares','Inter',sans-serif; font-size:clamp(20px,min(1.65vw,3.5vh),28px);
+  font-weight:500; letter-spacing:.075em; text-align:left;
+}
+.cover-project-arrow{
+  flex:none; font-size:clamp(38px,3vw,48px); line-height:1; font-weight:300;
+  transform:translateY(-2px);
+}
+.cover-year-row{
+  width:min(490px,52vw);
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:clamp(24px,2.4vw,36px);
+  margin-top:clamp(28px,4.8vh,42px); color:#9b9b9b;
+}
+.cover-year-line{height:1.5px; background:#bdbdbd;}
+.cover-year{font-size:clamp(21px,min(1.6vw,3.3vh),26px); font-weight:400; letter-spacing:.08em; font-family:'TT Squares','Inter',sans-serif;}
+
+/* Botón para volver a la carátula desde el dashboard */
+.back-cover-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:36px;
+  padding:7px 13px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--bg);
+  color:var(--red-dark);
+  cursor:pointer;
+  font-family:'TT Squares','Inter',sans-serif;
+  font-size:12px;
+  font-weight:700;
+  letter-spacing:.035em;
+  white-space:nowrap;
+  transition:background .15s ease,border-color .15s ease,transform .15s ease;
+}
+.back-cover-btn:hover{
+  background:var(--red-soft);
+  border-color:var(--red);
+  transform:translateY(-1px);
+}
+.back-cover-btn:focus-visible{outline:2px solid var(--red);outline-offset:2px;}
+
+@media (max-width:700px){
+  .cover-shell{width:92vw; padding:22px 0 28px;}
+  .cover-logo{width:clamp(180px,52vw,220px); max-width:62vw; margin-bottom:30px;}
+  .cover-title{font-size:clamp(36px,10.5vw,52px); margin-bottom:30px; line-height:1.03;}
+  .cover-project-btn{width:88vw; min-height:80px; padding:0 22px 0 28px;}
+  .cover-project-label{font-size:clamp(17px,4.8vw,22px); letter-spacing:.05em;}
+  .cover-project-arrow{font-size:38px;}
+  .cover-year-row{width:72vw; gap:18px; margin-top:30px;}
+  .cover-year{font-size:20px;}
+  .back-cover-btn{padding:7px 10px;font-size:11px;}
+}
+
+@media (max-height:720px) and (min-width:701px){
+  .cover-shell{padding:14px 0 18px;}
+  .cover-logo{width:230px; margin-bottom:24px;}
+  .cover-title{font-size:56px; margin-bottom:26px;}
+  .cover-project-btn{min-height:84px; width:min(720px,72vw);}
+  .cover-project-label{font-size:23px;}
+  .cover-project-arrow{font-size:42px;}
+  .cover-year-row{margin-top:25px; width:450px;}
+  .cover-year{font-size:21px;}
+}
+</style>
+
+<style id="notion-direct-button-style">
+#sec-mejoras-ate .implementaciones-filter-bar{justify-content:space-between;flex-wrap:wrap;}
+#sec-mejoras-ate .notion-direct-btn{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;background:#c8161c;color:#fff;border:1px solid #c8161c;border-radius:7px;padding:8px 14px;font:700 12px 'Inter',sans-serif;text-decoration:none;white-space:nowrap;}
+#sec-mejoras-ate .notion-direct-btn:hover{background:#9c1014;border-color:#9c1014;}
+</style>
+</head>
+<body>
+<section class="cover-page" id="coverPage" aria-label="Carátula de Gerencia de Servicios Generales">
+  <div class="cover-shell">
+    <img class="cover-logo" src="img/imagen.png" alt="UTP - Universidad Tecnológica del Perú"/>
+    <h1 class="cover-title">Generancia de<br/>Servicios Generales</h1>
+    <button class="cover-project-btn" id="openOperationalProjects" type="button" aria-label="Abrir Proyectos Operacionales">
+      <span class="cover-project-label">PROYECTOS OPERACIONALES</span>
+      <span class="cover-project-arrow" aria-hidden="true">→</span>
+    </button>
+    <div class="cover-year-row" aria-label="Año 2026">
+      <span class="cover-year-line"></span>
+      <span class="cover-year">2026</span>
+      <span class="cover-year-line"></span>
+    </div>
+  </div>
+</section>
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<img alt="UTP" src="img/utp.png"/>
+<div class="brand-text"><strong>Proyectos Operacionales</strong>Gerencia de Servicios Generales</div>
+</div>
+<button class="nav-item top active" data-target="resumen"><span class="dot"></span>Resumen ejecutivo</button>
+<div class="nav-group">
+<div class="nav-group-label">Limpieza</div>
+<button class="nav-item" data-target="limpieza-cobertura"><span class="dot"></span>Cobertura</button>
+<button class="nav-item" data-target="limpieza-presupuesto"><span class="dot"></span>Presupuesto y penalidades</button>
+</div>
+<div class="nav-group">
+<div class="nav-group-label">Operaciones</div>
+<button class="nav-item" data-target="operaciones-aula911"><span class="dot"></span>Aula 911</button>
+<button class="nav-item" data-target="operaciones-rondas"><span class="dot"></span>Rondas</button>
+</div>
+<div class="nav-group">
+<div class="nav-group-label">Proyectos</div>
+<button class="nav-item" data-target="proyectos-resumen"><span class="dot"></span>Resumen</button>
+<button class="nav-item" data-target="proyectos-huanuco"><span class="dot"></span>Campus Huánuco</button>
+<button class="nav-item" data-target="proyectos-huamanga"><span class="dot"></span>Campus Huamanga</button>
+<button class="nav-item" data-target="proyectos-juliaca"><span class="dot"></span>Campus Juliaca</button><button class="nav-item" data-target="proyectos-limanorte"><span class="dot"></span>Campus Lima Norte</button>
+</div>
+<div class="nav-group">
+<div class="nav-group-label">INICIATIVAS ESTRATÉGICAS</div>
+<button class="nav-item" data-target="mejoras-resumen"><span class="dot"></span>Resumen</button>
+<button class="nav-item" data-target="mejoras-ate"><span class="dot"></span>Implementaciones</button>
+</div>
+<div class="nav-group">
+<div class="nav-group-label">Implementación Listo</div>
+<button class="nav-item" data-target="listo-resumen"><span class="dot"></span>Resumen</button>
+<button class="nav-item" data-target="listo-ate"><span class="dot"></span>Ate</button>
+</div>
+</aside>
+<div class="main">
+<div class="topbar">
+<div style="display:flex; align-items:center; gap:12px;">
+<button aria-label="Abrir menú" class="menu-toggle" id="menuToggle">☰</button>
+<div class="topbar-titles">
+<div class="eyebrow" id="topEyebrow">Proyectos operacionales</div>
+<h1 id="topTitle">Resumen ejecutivo</h1>
+</div>
+</div>
+
+</div>
+<div class="content" id="content">
+<!-- RESUMEN EJECUTIVO -->
+<section class="section active" id="sec-resumen">
+<div style="margin-bottom:12px; display:flex; justify-content:flex-end;">
+<button type="button" class="back-cover-btn" id="backToCover" aria-label="Volver a la carátula">← INICIO</button>
+</div>
+<div class="section-intro">
+<p>Seguimiento de limpieza, operaciones, proyectos, mejoras e implementación Listo · 2026</p>
+</div>
+<div class="gallery-row">
+<div class="gallery-card" data-nav="proyectos-resumen">
+<img alt="Campus Huánuco" src="img/campus-huanuco.webp"/>
+<div class="gc-body">
+<div class="gc-kicker">Proyectos 2026</div>
+<div class="gc-title">Portafolio 2026</div>
+<div class="gc-num">19</div>
+</div>
+</div>
+<div class="gallery-card" data-nav="mejoras-resumen">
+<img alt="Campus Lima Sur" src="img/campus-lima-sur.webp"/>
+<div class="gc-body">
+<div class="gc-kicker">Mejoras 2026</div>
+<div class="gc-title">Iniciativas estratégicas</div>
+<div class="gc-num">294</div>
+</div>
+</div>
+<div class="gallery-card" data-nav="listo-resumen">
+<img alt="Ate" src="img/ate.webp"/>
+<div class="gc-body">
+<div class="gc-kicker">Implementación Listo</div>
+<div class="gc-title">Registros 2026</div>
+<div class="gc-num">18</div>
+</div>
+</div>
+</div>
+<div class="block">
+<div class="block-title">Explora por área</div>
+<div class="block-sub">Selecciona un área para ver el detalle, tablas e indicadores</div>
+<div class="quicknav">
+<button class="quicknav-card" data-nav="limpieza-cobertura"><span class="qn-arrow">→</span><div class="qn-title">Limpieza</div><div class="qn-meta">95% cobertura · 616 turnos programados</div></button>
+<button class="quicknav-card" data-nav="operaciones-aula911"><span class="qn-arrow">→</span><div class="qn-title">Operaciones</div><div class="qn-meta">23,261 incidencias · 72% cumplimiento de rondas</div></button>
+<button class="quicknav-card" data-nav="proyectos-resumen"><span class="qn-arrow">→</span><div class="qn-title">Proyectos</div><div class="qn-meta">19 proyectos · 8 en proceso · 11 pendientes</div></button>
+<button class="quicknav-card" data-nav="mejoras-resumen"><span class="qn-arrow">→</span><div class="qn-title">Mejoras</div><div class="qn-meta">294 iniciativas · 27% ejecutado</div></button>
+<button class="quicknav-card" data-nav="listo-resumen"><span class="qn-arrow">→</span><div class="qn-title">Implementación Listo</div><div class="qn-meta">18 registros · 11 operativos</div></button>
+</div>
+</div>
+</section>
+<!-- LIMPIEZA · COBERTURA -->
+<section class="section" id="sec-limpieza-cobertura">
+<div class="section-intro"><p>Vista consolidada por campus · Dotación agosto 2026 vs. cobertura 17/09</p></div>
+<div class="kpi-row">
+<div class="kpi-card"><div class="num tabular">95%</div><div class="label" data-source-label="Cobertura total">Cobertura total</div></div>
+<div class="kpi-card"><div class="num tabular">616</div><div class="label" data-source-label="Dotación programada (turnos)">Dotación programada (turnos)</div></div>
+<div class="kpi-card"><div class="num tabular">584</div><div class="label" data-source-label="Turnos cubiertos al 17/09">Turnos cubiertos al 17/09</div></div>
+<div class="kpi-card"><div class="num tabular">32</div><div class="label" data-source-label="Turnos con dotación pendiente">Turnos con dotación pendiente</div></div>
+</div>
+<div class="block">
+<div class="block-title">Cobertura por campus</div>
+<div class="block-sub">Dotación agosto 2026 vs. cobertura 17/09, por turno</div>
+<div class="filters">
+<input id="cobSearch" placeholder="Buscar sede…" type="text"/>
+<select id="cobZona"><option value="">Toda zona</option><option value="LIMA">Lima</option><option value="PROVINCIA">Provincia</option></select>
+</div>
+<div class="table-wrap">
+<table id="tblCobertura">
+<thead>
+<tr>
+<th rowspan="2" class="cob-head-basic">Zona</th>
+<th rowspan="2" class="cob-head-basic">Campus</th>
+<th colspan="3" class="cob-head-group">Dotación Agosto 2026</th>
+<th colspan="3" class="cob-head-group">Cobertura 17/09</th>
+<th colspan="3" class="cob-head-group">Dotación Pendiente</th>
+<th rowspan="2" class="cob-head-basic">#</th>
+<th rowspan="2" class="cob-head-basic">%</th>
+</tr>
+<tr>
+<th class="cob-head-sub">Turno<br>Mañana</th>
+<th class="cob-head-sub">Turno<br>Tarde</th>
+<th class="cob-head-sub">Turno<br>Noche</th>
+<th class="cob-head-sub">Turno<br>Mañana</th>
+<th class="cob-head-sub">Turno<br>Tarde</th>
+<th class="cob-head-sub">Turno<br>Noche</th>
+<th class="cob-head-sub">Turno<br>Mañana</th>
+<th class="cob-head-sub">Turno<br>Tarde</th>
+<th class="cob-head-sub">Turno<br>Noche</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- LIMPIEZA · PRESUPUESTO -->
+<section class="section" id="sec-limpieza-presupuesto">
+<div class="section-intro"><p>Presupuesto 2026 y descuentos / penalidades registrados en el PPT</p></div>
+<div class="kpi-row">
+<div class="kpi-card"><div class="num tabular">S/ 18 M</div><div class="label" data-source-label="Presupuesto 2026">Presupuesto 2026</div></div>
+<div class="kpi-card"><div class="num tabular">S/ 11.2 M</div><div class="label" data-source-label="Presupuesto ejecutado al corte de junio">Presupuesto ejecutado al corte de junio</div></div>
+<div class="kpi-card"><div class="num tabular">62.2%</div><div class="label" data-source-label="Nivel de ejecución calculado">Nivel de ejecución calculado</div></div>
+<div class="kpi-card"><div class="num tabular">S/ 222,439</div><div class="label" data-source-label="Descuentos + penalidades">Descuentos + penalidades</div></div>
+</div>
+<div class="two-col">
+<div class="block">
+<div class="block-title">Detalle mensual</div>
+<div class="block-sub">Ejecución presupuestal por mes (descuentos y penalidades, S/)</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Ítem</th><th>Mayo</th><th>Junio</th><th>Julio</th><th>Agosto</th><th>Setiembre</th><th>Total</th></tr></thead>
+<tbody><tr><td>Descuentos faltas/tardanzas</td><td class="tabular">45,862</td><td class="tabular">37,330</td><td class="tabular">33,645</td><td class="tabular">33,266</td><td class="tabular">57,771</td><td class="tabular" style="font-weight:700">207,874</td></tr><tr><td>Penalidades</td><td class="tabular">2,507</td><td class="tabular">3,902</td><td class="tabular">493</td><td class="tabular">583</td><td class="tabular">7,080</td><td class="tabular" style="font-weight:700">14,565</td></tr><tr class="total-row"><td>Total</td><td class="tabular"></td><td class="tabular"></td><td class="tabular">34,138</td><td class="tabular">33,848</td><td class="tabular">64,851</td><td class="tabular">222,439</td></tr></tbody>
+</table>
+</div>
+</div>
+<div class="block">
+<div class="block-title">Nivel de ejecución</div>
+<div class="block-sub">Ejecutado sobre presupuesto 2026 (S/ 11.2 M de S/ 18 M)</div>
+<div class="progress-mini" style="margin-bottom:16px;">
+<div class="track"><div class="fill" style="width:62.2%"></div></div>
+<div class="pct">62.2%</div>
+</div>
+<div class="block-title" style="margin-top:18px;">Desglose acumulado</div>
+<div class="block-sub">Del total de S/ 222,439 en descuentos y penalidades</div>
+<div class="stacked-bar">
+<div class="stacked-seg" style="width:93.5%; background:var(--red);"></div>
+<div class="stacked-seg" style="width:6.5%; background:var(--amber);"></div>
+</div>
+<div class="legend">
+<div class="legend-item"><span class="legend-dot" style="background:var(--red);"></span>Faltas / tardanzas · S/ 207,874</div>
+<div class="legend-item"><span class="legend-dot" style="background:var(--amber);"></span>Penalidades · S/ 14,565</div>
+</div>
+</div>
+</div>
+</section>
+<!-- OPERACIONES · AULA 911 -->
+<section class="section" id="sec-operaciones-aula911">
+<div class="section-intro"><p>Indicadores 2026 · corte 22/09</p></div>
+<div class="kpi-row">
+<div class="kpi-card"><div class="num tabular">23,261</div><div class="label" data-source-label="# incidencias"># incidencias</div></div>
+<div class="kpi-card"><div class="num tabular">4.7 min</div><div class="label" data-source-label="Tiempo acepta solicitud">Tiempo acepta solicitud</div></div>
+<div class="kpi-card"><div class="num tabular">4.7 min</div><div class="label" data-source-label="Tiempo atiende solicitud">Tiempo atiende solicitud</div></div>
+<div class="kpi-card"><div class="num tabular">9.4 min</div><div class="label" data-source-label="Tiempo total de atención">Tiempo total de atención</div></div>
+</div>
+<div class="two-col">
+<div class="block">
+<div class="block-title">Top 5 incidencias</div>
+<div class="block-sub">Participación sobre el total de incidencias registradas</div>
+<div class="bar-row"><div class="bar-label">Problema con la PC</div><div class="bar-track"><div class="bar-fill" style="width:29%"></div></div><div class="bar-val">29%</div></div>
+<div class="bar-row"><div class="bar-label">Problema con el proyector</div><div class="bar-track"><div class="bar-fill" style="width:28%"></div></div><div class="bar-val">28%</div></div>
+<div class="bar-row"><div class="bar-label">Problema con el audio</div><div class="bar-track"><div class="bar-fill" style="width:13%"></div></div><div class="bar-val">13%</div></div>
+<div class="bar-row"><div class="bar-label">Problema con el Zoom</div><div class="bar-track"><div class="bar-fill" style="width:13%"></div></div><div class="bar-val">13%</div></div>
+<div class="bar-row"><div class="bar-label">Ambiente cerrado</div><div class="bar-track"><div class="bar-fill" style="width:17%"></div></div><div class="bar-val">17%</div></div>
+</div>
+<div class="block">
+<div class="block-title">Valoración general</div>
+<div class="block-sub">Promedio de satisfacción reportado por los usuarios</div>
+<div style="display:flex; align-items:baseline; gap:12px; margin-top:6px;">
+<div class="num tabular" style="font-size:36px; font-weight:800;">4.5</div>
+<div class="stars" id="starsGeneral"></div>
+</div>
+</div>
+</div>
+<div class="block">
+<div class="block-title">Detalle por campus</div>
+<div class="block-sub">Tiempos de atención (minutos) y valoración</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th class="name-cell">Campus</th><th>Tiempo acepta (min)</th><th>Tiempo atiende (min)</th><th>Tiempo total (min)</th><th>Valoración</th></tr></thead>
+<tbody id="tblAula911"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- OPERACIONES · RONDAS -->
+<section class="section" id="sec-operaciones-rondas">
+<div class="section-intro"><p>Indicadores 2026 · corte 23/09</p></div>
+<div class="kpi-row"><div class="kpi-card"><div class="num tabular">72%</div><div class="label" data-source-label="% cumplimiento">% cumplimiento</div></div><div class="kpi-card"><div class="num tabular">58%</div><div class="label" data-source-label="% cumplimiento encargado">% cumplimiento encargado</div></div><div class="kpi-card"><div class="num tabular">77%</div><div class="label" data-source-label="% cumplimiento Asistente">% cumplimiento Asistente</div></div><div class="kpi-card"><div class="num tabular">120,557</div><div class="label" data-source-label="Total programado">Total programado</div></div><div class="kpi-card"><div class="num tabular">114,513</div><div class="label" data-source-label="Total ejecutado">Total ejecutado</div></div><div class="kpi-card"><div class="num tabular">678</div><div class="label" data-source-label="# checkpoints"># checkpoints</div></div></div>
+<div class="block">
+<div class="block-title">Cumplimiento por sede / proyecto</div>
+<div class="block-sub">Dispositivos asignados, responsables y rondas programadas vs. ejecutadas</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th class="name-cell">Sede_nombre</th><th># Disp. asignados</th><th># Responsables</th><th>Prog</th><th>Eje</th><th>Cumplimiento</th></tr></thead>
+<tbody id="tblRondas"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- PROYECTOS · RESUMEN -->
+<section class="section" id="sec-proyectos-resumen">
+<div class="section-intro"><p>Portafolio consolidado y avance de obra / compras</p></div>
+<div class="kpi-row">
+<div class="kpi-card"><div class="num tabular">19</div><div class="label" data-source-label="Proyectos">Proyectos</div></div>
+<div class="kpi-card"><div class="num tabular">8</div><div class="label" data-source-label="En proceso">En proceso</div></div>
+<div class="kpi-card"><div class="num tabular">11</div><div class="label" data-source-label="Pendientes">Pendientes</div></div>
+</div>
+<div class="block">
+<div class="block-title">Portafolio 2026</div>
+<div class="block-sub">Avance de obra y de compras por proyecto</div>
+<div class="filters">
+<input id="proySearch" placeholder="Buscar proyecto…" type="text"/>
+<select id="proyEstado"><option value="">Todo estado</option><option value="En proceso">En proceso</option><option value="Pendiente">Pendiente</option></select>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th class="name-cell">Proyecto</th><th>Estado</th><th>% avance obra</th><th>% avance compras</th><th>Fecha objetivo</th><th>Con observaciones</th><th>Nueva fecha</th></tr></thead>
+<tbody id="tblProyectos"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- PROYECTOS · HUANUCO -->
+<section class="section project-detail" id="sec-proyectos-huanuco">
+  <div class="section-intro">
+    <p>1 semisótano · 5 pisos · 1 azotea</p>
+  </div>
+
+  <div class="project-detail-grid">
+    <div class="project-main-photo">
+      <img src="img/imagen-2.webp" alt="Campus Huánuco">
+    </div>
+
+    <div class="project-detail-side">
+      <div class="project-secondary-photo">
+        <img src="img/imagen-3.webp" alt="Campus Huánuco">
+      </div>
+
+      <div class="project-status-card">
+        <div class="project-status-head">
+          <h2>CAMPUS HUÁNUCO</h2>
+          <span class="project-date" data-project-date>OCT 26</span>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de obra</span>
+            <strong class="project-kpi-value" data-kpi="obra">97%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="obra" style="width:97%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de compras</span>
+            <strong class="project-kpi-value" data-kpi="compras">95%</strong>
+          </div>
+          <div class="project-progress-track project-purchases-track">
+            <div class="project-progress-fill project-purchases-fill" data-progress="compras" style="width:95%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row project-implementation-row">
+          <div class="project-progress-label">
+            <span>Avance de implementación</span>
+            <strong class="project-kpi-value" data-kpi="implementacion">96%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="implementacion" style="width:96%"></div>
+          </div>
+        </div>
+
+        <a class="project-follow-link"
+           href="https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-sede-utp-huanuco-etapa-1&tab=p1"
+           target="_blank"
+           rel="noopener noreferrer">Ver seguimiento de implementación →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- PROYECTOS · HUAMANGA -->
+<section class="section project-detail" id="sec-proyectos-huamanga">
+  <div class="section-intro">
+    <p>1 sótano · 5 pisos · 1 azotea</p>
+  </div>
+
+  <div class="project-detail-grid">
+    <div class="project-main-photo">
+      <img src="img/imagen-4.webp" alt="Campus Huamanga">
+    </div>
+
+    <div class="project-detail-side">
+      <div class="project-secondary-photo">
+        <img src="img/imagen-5.webp" alt="Campus Huamanga">
+      </div>
+
+      <div class="project-status-card">
+        <div class="project-status-head">
+          <h2>CAMPUS HUAMANGA</h2>
+          <span class="project-date" data-project-date>OCT 26</span>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de obra</span>
+            <strong class="project-kpi-value" data-kpi="obra">90%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="obra" style="width:90%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de compras</span>
+            <strong class="project-kpi-value" data-kpi="compras">50%</strong>
+          </div>
+          <div class="project-progress-track project-purchases-track">
+            <div class="project-progress-fill project-purchases-fill" data-progress="compras" style="width:50%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row project-implementation-row">
+          <div class="project-progress-label">
+            <span>Avance de implementación</span>
+            <strong class="project-kpi-value" data-kpi="implementacion">—</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="implementacion" style="width:0%"></div>
+          </div>
+        </div>
+
+        <a class="project-follow-link"
+           href="https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-sede-utp-huamanga-etapa-1&tab=p1"
+           target="_blank"
+           rel="noopener noreferrer">Ver seguimiento de implementación →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- PROYECTOS · JULIACA -->
+<section class="section project-detail" id="sec-proyectos-juliaca">
+  <div class="section-intro">
+    <p>1 sótano · 5 pisos · 1 azotea</p>
+  </div>
+
+  <div class="project-detail-grid">
+    <div class="project-main-photo">
+      <img src="img/imagen-6.webp" alt="Campus Juliaca">
+    </div>
+
+    <div class="project-detail-side">
+      <div class="project-secondary-photo">
+        <img src="img/imagen-7.webp" alt="Campus Juliaca">
+      </div>
+
+      <div class="project-status-card">
+        <div class="project-status-head">
+          <h2>CAMPUS JULIACA</h2>
+          <span class="project-date" data-project-date>NOV 26</span>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de obra</span>
+            <strong class="project-kpi-value" data-kpi="obra">71%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="obra" style="width:71%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de compras</span>
+            <strong class="project-kpi-value" data-kpi="compras">0%</strong>
+          </div>
+          <div class="project-progress-track project-purchases-track">
+            <div class="project-progress-fill project-purchases-fill" data-progress="compras" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row project-implementation-row">
+          <div class="project-progress-label">
+            <span>Avance de implementación</span>
+            <strong class="project-kpi-value" data-kpi="implementacion">35.5%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="implementacion" style="width:35.5%"></div>
+          </div>
+        </div>
+
+        <a class="project-follow-link"
+           href="https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-sede-utp-juliaca-etapa-1&tab=p1"
+           target="_blank"
+           rel="noopener noreferrer">Ver seguimiento de implementación →</a>
+      </div>
+    </div>
+  </div>
+</section><section class="section project-detail" id="sec-proyectos-limanorte">
+  <div class="section-intro">
+    <p>4 sótanos · 1 semisótano · 7 pisos · 1 azotea</p>
+  </div>
+
+  <div class="project-detail-grid">
+    <div class="project-main-photo">
+      <img src="img/imagen-8.webp" alt="Campus Lima Norte">
+    </div>
+
+    <div class="project-detail-side">
+      <div class="project-secondary-photo">
+        <img src="img/imagen-9.webp" alt="Campus Lima Norte">
+      </div>
+
+      <div class="project-status-card">
+        <div class="project-status-head">
+          <h2>CAMPUS LIMA NORTE</h2>
+          <span class="project-date" data-project-date>SET 26</span>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de obra</span>
+            <strong class="project-kpi-value" data-kpi="obra">98%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="obra" style="width:98%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row">
+          <div class="project-progress-label">
+            <span>Avance de compras</span>
+            <strong class="project-kpi-value" data-kpi="compras">95%</strong>
+          </div>
+          <div class="project-progress-track project-purchases-track">
+            <div class="project-progress-fill project-purchases-fill" data-progress="compras" style="width:95%"></div>
+          </div>
+        </div>
+
+        <div class="project-progress-row project-implementation-row">
+          <div class="project-progress-label">
+            <span>Avance de implementación</span>
+            <strong class="project-kpi-value" data-kpi="implementacion">96.5%</strong>
+          </div>
+          <div class="project-progress-track">
+            <div class="project-progress-fill" data-progress="implementacion" style="width:96.5%"></div>
+          </div>
+        </div>
+
+        <a class="project-follow-link"
+           href="https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-torre-utp-lima-norte&tab=p1"
+           target="_blank"
+           rel="noopener noreferrer">Ver seguimiento de implementación →</a>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- MEJORAS · RESUMEN -->
+<section class="section" id="sec-mejoras-resumen">
+<div class="section-intro"><p>Consolidado por estado y programación mensual</p></div>
+
+<div class="kpi-row">
+<div class="kpi-card"><div class="num tabular" data-mej-status="Ejecutado">129</div><div class="label">Ejecutado · 44%</div></div>
+<div class="kpi-card"><div class="num tabular" data-mej-status="En proceso">88</div><div class="label">En proceso · 30%</div></div>
+<div class="kpi-card"><div class="num tabular" data-mej-status="Pendiente">37</div><div class="label">Pendiente · 13%</div></div>
+<div class="kpi-card"><div class="num tabular" data-mej-status="Cancelado">40</div><div class="label">Cancelado · 14%</div></div>
+<div class="kpi-card"><div class="num tabular" data-mej-status="Total">294</div><div class="label">Total · 100%</div></div>
+</div>
+
+<div class="block">
+<div class="block-title">Estado de las iniciativas</div>
+<div class="stacked-bar" id="mejorasEstadoBar">
+<div class="stacked-seg" data-mej-bar="Ejecutado" style="width:43.88%; background:var(--green);"></div>
+<div class="stacked-seg" data-mej-bar="En proceso" style="width:29.93%; background:var(--red);"></div>
+<div class="stacked-seg" data-mej-bar="Pendiente" style="width:12.59%; background:var(--amber);"></div>
+<div class="stacked-seg" data-mej-bar="Cancelado" style="width:13.61%; background:var(--muted-2);"></div>
+</div>
+<div class="legend" id="mejorasEstadoLegend">
+<div class="legend-item"><span class="legend-dot" style="background:var(--green);"></span>Ejecutado · 129 (44%)</div>
+<div class="legend-item"><span class="legend-dot" style="background:var(--red);"></span>En proceso · 88 (30%)</div>
+<div class="legend-item"><span class="legend-dot" style="background:var(--amber);"></span>Pendiente · 37 (13%)</div>
+<div class="legend-item"><span class="legend-dot" style="background:var(--muted-2);"></span>Cancelado · 40 (14%)</div>
+</div>
+</div>
+
+<div class="block">
+<div class="block-title">Resumen de iniciativas por sede</div>
+<div class="filters" style="display:flex; gap:10px; flex-wrap:wrap;">
+  <div class="mej-multi-filter" id="mejEstadoMulti">
+    <button type="button" class="mej-multi-trigger" id="mejEstadoTrigger" aria-haspopup="true" aria-expanded="false">
+      <span id="mejEstadoTriggerText">ESTADO · (Todas)</span><span class="mej-multi-chevron">▼</span>
+    </button>
+    <div class="mej-multi-menu" id="mejEstadoMenu" role="group" aria-label="Seleccionar estados">
+      <label class="mej-multi-option"><input type="checkbox" value="EJECUTADO">EJECUTADO</label>
+      <label class="mej-multi-option"><input type="checkbox" value="EN PROCESO">EN PROCESO</label>
+      <label class="mej-multi-option"><input type="checkbox" value="PENDIENTE">PENDIENTE</label>
+      <label class="mej-multi-option"><input type="checkbox" value="CANCELADO">CANCELADO</label>
+    </div>
+  </div>
+  <input id="mejSearch" placeholder="Buscar campus…" type="text" aria-label="Buscar campus"/>
+</div>
+<div class="block-sub" id="mejorasDataStatus" style="margin-top:-4px; margin-bottom:10px;">TD · ESTADO: (Todas) · 17 sedes · 294 iniciativas</div>
+<div class="table-wrap">
+<table id="tableMejoras">
+<thead id="theadMejoras">
+<tr>
+<th class="name-cell">#</th>
+<th colspan="11">Meses (FECHA FIN<br>PLANIFICADA)</th>
+<th></th>
+</tr>
+<tr>
+<th class="name-cell">CAMPUS</th>
+<th>&lt;1/03/2026</th><th>Mar</th><th>Abr</th><th>May</th><th>Jun</th><th>Jul</th><th>Ago</th><th>Set</th><th>Oct</th><th>Nov</th><th>Dic</th><th>Total general</th>
+</tr>
+</thead>
+<tbody id="tblMejoras"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- MEJORAS · ATE -->
+<section class="section" id="sec-mejoras-ate">
+<div class="implementaciones-filter-bar">
+  <input id="implementacionesSede" placeholder="Buscar sede…" type="text" aria-label="Buscar implementaciones por sede"/>
+<a class="notion-direct-btn" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir la tabla actualizada de Notion">Abrir en Notion ↗</a>
+</div>
+<div class="implementaciones-gallery">
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Trujillo | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-10.webp" alt="Trujillo | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Trujillo | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Trujillo | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-11.webp" alt="Trujillo | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Trujillo | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Trujillo | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-12.webp" alt="Trujillo | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Trujillo | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Trujillo | CAFETERÍA CAMPUS en Notion">
+  <img src="img/imagen-13.webp" alt="Trujillo | CAFETERÍA CAMPUS" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Trujillo | CAFETERÍA CAMPUS</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir SJL | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-14.webp" alt="SJL | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">SJL | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">44 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:44%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir SJL | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-15.webp" alt="SJL | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">SJL | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">75 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:75%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir SJL | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-16.webp" alt="SJL | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">SJL | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Piura | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-17.webp" alt="Piura | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Piura | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">92 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:92%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Piura | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-18.webp" alt="Piura | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Piura | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Piura | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-19.webp" alt="Piura | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Piura | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">91 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:91%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Sur | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-20.webp" alt="Lima Sur | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Sur | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Sur | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-21.webp" alt="Lima Sur | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Sur | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Sur | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-22.webp" alt="Lima Sur | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Sur | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Norte | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-23.webp" alt="Lima Norte | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Norte | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Norte | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-24.webp" alt="Lima Norte | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Norte | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Norte | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-25.webp" alt="Lima Norte | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Norte | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro TTA | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-26.webp" alt="Lima Centro TTA | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro TTA | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">50 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:50%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro TTA | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-27.webp" alt="Lima Centro TTA | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro TTA | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro TTA | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-28.webp" alt="Lima Centro TTA | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro TTA | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro Petit Thouars | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-29.webp" alt="Lima Centro Petit Thouars | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro Petit Thouars | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">78 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:78%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro Pacífico | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-30.webp" alt="Lima Centro Pacífico | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro Pacífico | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro Pacífico | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-31.webp" alt="Lima Centro Pacífico | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro Pacífico | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro - SC | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-32.webp" alt="Lima Centro - SC | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro - SC | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">86 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:86%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro - SC | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-33.webp" alt="Lima Centro - SC | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro - SC | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Lima Centro - SC | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-34.webp" alt="Lima Centro - SC | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Lima Centro - SC | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">91 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:91%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Iquitos | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-35.webp" alt="Iquitos | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Iquitos | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ica | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-36.webp" alt="Ica | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ica | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">92 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:92%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ica | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-37.webp" alt="Ica | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ica | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ica | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-38.webp" alt="Ica | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ica | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ica | CAFETERÍA CAMPUS en Notion">
+  <img src="img/imagen-39.webp" alt="Ica | CAFETERÍA CAMPUS" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ica | CAFETERÍA CAMPUS</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Huancayo | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-40.webp" alt="Huancayo | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Huancayo | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">67 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:67%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Huancayo | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-41.webp" alt="Huancayo | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Huancayo | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Huancayo | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-42.webp" alt="Huancayo | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Huancayo | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">82 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:82%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Huancayo | CAFETERÍA CAMPUS en Notion">
+  <img src="img/imagen-43.webp" alt="Huancayo | CAFETERÍA CAMPUS" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Huancayo | CAFETERÍA CAMPUS</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chimbote | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-44.webp" alt="Chimbote | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chimbote | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chimbote | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-45.webp" alt="Chimbote | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chimbote | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chimbote | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-46.webp" alt="Chimbote | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chimbote | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">91 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:91%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chimbote | CAFETERÍA CAMPUS en Notion">
+  <img src="img/imagen-47.webp" alt="Chimbote | CAFETERÍA CAMPUS" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chimbote | CAFETERÍA CAMPUS</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chiclayo | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-48.webp" alt="Chiclayo | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chiclayo | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chiclayo | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-49.webp" alt="Chiclayo | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chiclayo | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">75 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:75%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Chiclayo | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-50.webp" alt="Chiclayo | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Chiclayo | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ate | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-51.webp" alt="Ate | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ate | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">62 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:62%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ate | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-52.webp" alt="Ate | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ate | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Ate | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-53.webp" alt="Ate | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Ate | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Tacna y Arica | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-54.webp" alt="Arequipa Tacna y Arica | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Tacna y Arica | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">60 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:60%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Tacna y Arica | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-55.webp" alt="Arequipa Tacna y Arica | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Tacna y Arica | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">50 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:50%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Tacna y Arica | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-56.webp" alt="Arequipa Tacna y Arica | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Tacna y Arica | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Tacna y Arica | CAFETERÍA CAMPUS en Notion">
+  <img src="img/imagen-57.webp" alt="Arequipa Tacna y Arica | CAFETERÍA CAMPUS" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Tacna y Arica | CAFETERÍA CAMPUS</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Parra I | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-58.webp" alt="Arequipa Parra I | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Parra I | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">91 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:91%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Parra I | ZONA DE FOTOCOPIADO en Notion">
+  <img src="img/imagen-59.webp" alt="Arequipa Parra I | ZONA DE FOTOCOPIADO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Parra I | ZONA DE FOTOCOPIADO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">75 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:75%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Parra I | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-60.webp" alt="Arequipa Parra I | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Parra I | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Parra I | CAFETERÍA CAMPUS en Notion">
+  <img src="img/imagen-61.webp" alt="Arequipa Parra I | CAFETERÍA CAMPUS" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Parra I | CAFETERÍA CAMPUS</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Parra 2 | ÁREAS DE ESPARCIMIENTO en Notion">
+  <img src="img/imagen-62.webp" alt="Arequipa Parra 2 | ÁREAS DE ESPARCIMIENTO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Parra 2 | ÁREAS DE ESPARCIMIENTO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">86 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:86%"></div></div>
+    </div>
+  </div>
+</a>
+<a class="implementacion-tab" href="https://iniciativas-estrategicas-2026.notion.site/3d755146449f80c0a3cce29f4f317a51?v=3d755146449f802ba9a4000c451a72db" target="_blank" rel="noopener noreferrer" aria-label="Abrir Arequipa Parra 2 | CAFETERÍA CONCESIONARIO en Notion">
+  <img src="img/imagen-63.webp" alt="Arequipa Parra 2 | CAFETERÍA CONCESIONARIO" loading="lazy" decoding="async">
+  <div class="implementacion-info">
+    <div class="implementacion-title">Arequipa Parra 2 | CAFETERÍA CONCESIONARIO</div>
+    <div class="implementacion-progress">
+      <span class="implementacion-pct">100 %</span>
+      <div class="implementacion-track"><div class="implementacion-fill" style="width:100%"></div></div>
+    </div>
+  </div>
+</a>
+</div>
+</section>
+<!-- LISTO · RESUMEN -->
+<section class="section" id="sec-listo-resumen">
+<div class="section-intro"><p>Estado de diseño, obra y operación por campus</p></div>
+<div class="kpi-row">
+<div class="kpi-card"><div class="num tabular">18</div><div class="label" data-source-label="Registros">Registros</div></div>
+<div class="kpi-card"><div class="num tabular">11</div><div class="label" data-source-label="Operativos">Operativos</div></div>
+<div class="kpi-card"><div class="num tabular">7</div><div class="label" data-source-label="Por implementar">Por implementar</div></div>
+</div>
+<div class="block">
+<div class="block-title">Implementación 2026</div>
+<div class="filters"><input id="listoSearch" placeholder="Buscar sede…" type="text"/></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th class="name-cell">Campus</th><th>Diseño</th><th>Obra</th><th>Operación</th><th>Fecha objetivo</th><th>Con observación</th><th>Nueva fecha</th></tr></thead>
+<tbody id="tblListo"></tbody>
+</table>
+</div>
+</div>
+</section>
+<!-- LISTO · ATE -->
+<section class="section" id="sec-listo-ate">
+<style>
+#sec-listo-ate .listo-ate-gallery{display:grid;grid-template-columns:minmax(0,1.72fr) minmax(0,1fr);gap:16px;align-items:stretch;margin-top:12px;}
+#sec-listo-ate .listo-ate-gallery figure{margin:0;min-width:0;display:flex;align-items:center;justify-content:center;background:var(--bg-soft);border:1px solid var(--border);border-radius:10px;overflow:hidden;}
+#sec-listo-ate .listo-ate-gallery img{display:block;width:100%;height:100%;max-height:540px;object-fit:contain;}
+@media(max-width:700px){#sec-listo-ate .listo-ate-gallery{grid-template-columns:1fr;}#sec-listo-ate .listo-ate-gallery img{height:auto;max-height:none;}}
+</style>
+<div class="block">
+<div class="block-title">Ate · Implementación Listo</div>
+<div class="listo-ate-gallery">
+<figure><img alt="Implementación Listo Ate — vista exterior" src="img/ate.webp"/></figure>
+<figure><img alt="Implementación Listo Ate — vista interior" src="img/implementacion-listo-ate-vista-interior.webp"/></figure>
+</div>
+</div>
+</section>
+</div>
+</div>
+</div>
+<script>
+/* ---------- Helpers ---------- */
+function pillFor(pct){
+  if(pct>=95) return 'pill-green';
+  if(pct>=85) return 'pill-amber';
+  return 'pill-red';
+}
+function fmt(n){ return (n===null||n===undefined||n==='') ? '—' : Number(n).toLocaleString('es-PE'); }
+function starsHTML(val){
+  var full = Math.round(val);
+  var s = '';
+  for(var i=0;i<5;i++){ s += (i<full) ? '★' : '<span class="empty">★</span>'; }
+  return s;
+}
+
+
+/* ---------- Fuente de datos: Excel de GitHub ---------- */
+// Archivo Excel que debe estar en la MISMA carpeta que index.html en GitHub Pages.
+var EXCEL_GITHUB_FILENAME = 'BD_dashboard_operaciones_github.xlsx';
+var EXCEL_GITHUB_URLS = [
+  new URL(EXCEL_GITHUB_FILENAME, document.baseURI).href
+];
+var EXCEL_GITHUB_URL = EXCEL_GITHUB_URLS[0];
+var BD_EXCEL = {MEJORAS_PROGRAMACION: [], BD_INICIATIVAS: []};
+var DASH_CONFIG = {};
+var EXCEL_HEADERS = [];
+function dashboardConfig(key, fallback){
+  var v=DASH_CONFIG[String(key||'').trim()];
+  return (v===undefined || v===null || String(v).trim()==='') ? fallback : v;
+}
+function getExcelHeader(sheet, field, fallback){
+  var row=EXCEL_HEADERS.find(function(r){
+    return String(r.hoja||'').trim().toLowerCase()===String(sheet||'').trim().toLowerCase() &&
+           String(r.campo||'').trim().toLowerCase()===String(field||'').trim().toLowerCase();
+  });
+  return row && String(row.display_name||'').trim() ? String(row.display_name) : fallback;
+}
+function applyExcelHeaderLabels(){
+  function setHeaders(tableId, sheet, fields){
+    var table=document.getElementById(tableId); if(!table) return;
+    var ths=table.querySelectorAll('thead tr:last-child th');
+    fields.forEach(function(f,i){ if(ths[i]) ths[i].textContent=getExcelHeader(sheet,f[0],f[1]); });
+  }
+  setHeaders('tblCobertura','LIMPIEZA_COBERTURA',[
+    ['col_1','Zona'],['col_2','Campus'],['col_3','Turno Mañana'],['col_4','Turno Tarde'],['col_5','Turno Noche'],
+    ['col_6','Cobertura Mañana'],['col_7','Cobertura Tarde'],['col_8','Cobertura Noche'],['col_9','Pendiente Mañana'],['col_10','Pendiente Tarde'],['col_11','Pendiente Noche'],['col_12','#'],['col_13','%']
+  ]);
+  setHeaders('tblProyectos','PROYECTOS',[
+    ['col_1','Proyecto'],['col_2','Estado'],['col_3','% avance obra'],['col_4','% avance compras'],['col_5','Fecha objetivo'],['col_6','Con observaciones'],['col_7','Nueva fecha']
+  ]);
+  setHeaders('tblListo','LISTO',[
+    ['col_1','Campus'],['col_2','Diseño'],['col_3','Obra'],['col_4','Operación'],['col_5','Fecha objetivo'],['col_6','Con observación'],['col_7','Nueva fecha']
+  ]);
+  // Aula 911 and Rondas are rendered dynamically, so label them after render.
+  var a=document.querySelector('#sec-operaciones-aula911 table thead tr');
+  if(a){ var h=a.querySelectorAll('th'); ['Campus','Tiempo acepta (min)','Tiempo atiende (min)','Tiempo total (min)','Valoración'].forEach(function(x,i){ if(h[i]) h[i].textContent=getExcelHeader('AULA911_CAMPUS','col_'+(i+1),x); }); }
+  var r=document.querySelector('#sec-operaciones-rondas table thead tr');
+  if(r){ var h2=r.querySelectorAll('th'); ['Sede','# disp. asignados','# responsables','Programado','Ejecutado','Cumplimiento'].forEach(function(x,i){ if(h2[i]) h2[i].textContent=getExcelHeader('RONDAS','col_'+(i+1),x); }); }
+}
+function applyDashboardConfigData(){
+  var rows=BD_EXCEL.CONFIG_DASHBOARD||[];
+  rows.forEach(function(r){ if(r && r.clave) DASH_CONFIG[String(r.clave).trim()]=r.valor; });
+  var hr=BD_EXCEL.ENCABEZADOS||[];
+  EXCEL_HEADERS=hr;
+}
+
+
+function nExcel(v){
+  if(v===null || v===undefined || v==='') return 0;
+  if(typeof v==='number') return Number.isFinite(v) ? v : 0;
+
+  var s=String(v).trim();
+  if(!s) return 0;
+
+  var esPorcentaje=/%$/.test(s);
+  s=s.replace(/%/g,'')
+     .replace(/S\//gi,'')
+     .replace(/\s/g,'');
+
+  // Soporta formatos 1,234.56 y 1.234,56, además de enteros con separador de miles.
+  if(s.indexOf('.')!==-1 && s.indexOf(',')!==-1){
+    if(s.lastIndexOf(',')>s.lastIndexOf('.')){
+      s=s.replace(/\./g,'').replace(',','.');
+    }else{
+      s=s.replace(/,/g,'');
+    }
+  }else if(s.indexOf(',')!==-1){
+    var partes=s.split(',');
+    if(partes.length===2 && partes[1].length<=2){
+      s=partes[0]+'.'+partes[1];
+    }else{
+      s=s.replace(/,/g,'');
+    }
+  }
+
+  var n=Number(s);
+  if(!Number.isFinite(n)) return 0;
+  return esPorcentaje ? n/100 : n;
+}
+function pctExcel(v){
+  // Normaliza cualquier porcentaje que venga del Excel.
+  // Acepta indistintamente: 0.90, 0.905, 90, 90.5, "90%" o "90.50%".
+  // Regla: los valores entre -1 y 1 se interpretan como fracción;
+  // los valores mayores que 1 ya están expresados en puntos porcentuales.
+  // Esto evita errores como 29 -> 2900% o 43.9 -> 4390%.
+  if(v===null || v===undefined || v==='') return 0;
+  var raw=String(v).trim();
+  if(!raw) return 0;
+  var hasPercent=/%$/.test(raw);
+  var n=nExcel(v);
+  if(!Number.isFinite(n)) return 0;
+  if(hasPercent){
+    // nExcel convierte "43.90%" a 0.439; conviértelo una sola vez.
+    n=n*100;
+  }else if(Math.abs(n)<=1){
+    n=n*100;
+  }
+  return Math.round(n*100)/100;
+}
+function formatPctExcel(v){
+  var n=pctExcel(v);
+  return n.toLocaleString('es-PE',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+}
+function kpiExcel(modulo, indicador){
+  var rows = BD_EXCEL.KPIs_HTML || [];
+  return rows.find(function(r){ return r.modulo===modulo && r.indicador===indicador; });
+}
+function formatKpiExcel(row){
+  if(!row) return null;
+  var v=nExcel(row.valor), u=row.unidad;
+  if(u==='porcentaje') return formatPctExcel(row.valor);
+  if(u==='entero') return Math.round(v).toLocaleString('es-PE');
+  if(u==='minutos') return v.toLocaleString('es-PE',{maximumFractionDigits:1})+' min';
+  if(u==='moneda'){
+    if(Math.abs(v)>=1000000) return 'S/ '+(v/1000000).toLocaleString('es-PE',{maximumFractionDigits:1})+' M';
+    return 'S/ '+Math.round(v).toLocaleString('es-PE');
+  }
+  return String(row.valor ?? '');
+}
+function setKpiByLabel(sectionId, label, value){
+  if(value===null || value===undefined) return;
+  var sec=document.getElementById(sectionId);
+  if(!sec) return;
+  var cards=sec.querySelectorAll('.kpi-card');
+  cards.forEach(function(card){
+    var lab=card.querySelector('.label');
+    var num=card.querySelector('.num');
+    if(lab && num && (lab.textContent.trim()===label || lab.dataset.sourceLabel===label)) num.textContent=value;
+  });
+}
+function setKpiFromSheet(sectionId, label, modulo, indicador){
+  var row=kpiExcel(modulo, indicador);
+  if(row) setKpiByLabel(sectionId,label,formatKpiExcel(row));
+}
+
+function applyKpisExcel(){
+  // Los KPI que se pueden calcular desde las tablas se derivan de ellas.
+  // Los KPI que no tienen una tabla fuente equivalente permanecen en KPIs_HTML.
+  if(BD_EXCEL.LIMPIEZA_COBERTURA && BD_EXCEL.LIMPIEZA_COBERTURA.length){
+    var prog=BD_EXCEL.LIMPIEZA_COBERTURA.reduce(function(a,r){return a+nExcel(r.dot_m)+nExcel(r.dot_t)+nExcel(r.dot_n);},0);
+    var cub=BD_EXCEL.LIMPIEZA_COBERTURA.reduce(function(a,r){return a+nExcel(r.cob_m)+nExcel(r.cob_t)+nExcel(r.cob_n);},0);
+    var pend=BD_EXCEL.LIMPIEZA_COBERTURA.reduce(function(a,r){return a+nExcel(r.pend_m)+nExcel(r.pend_t)+nExcel(r.pend_n);},0);
+    setKpiByLabel('sec-limpieza-cobertura','Cobertura total',Math.round((prog?cub/prog*100:0)*10)/10+'%');
+    setKpiByLabel('sec-limpieza-cobertura','Dotación programada (turnos)',Math.round(prog).toLocaleString('es-PE'));
+    setKpiByLabel('sec-limpieza-cobertura','Turnos cubiertos al 17/09',Math.round(cub).toLocaleString('es-PE'));
+    setKpiByLabel('sec-limpieza-cobertura','Turnos con dotación pendiente',Math.round(pend).toLocaleString('es-PE'));
+  }
+
+  // Presupuesto, Aula 911 y cortes específicos: se toman de KPIs_HTML.
+  setKpiFromSheet('sec-limpieza-presupuesto','Presupuesto 2026','Limpieza','Presupuesto 2026');
+  setKpiFromSheet('sec-limpieza-presupuesto','Presupuesto ejecutado al corte de junio','Limpieza','Presupuesto ejecutado');
+  setKpiFromSheet('sec-limpieza-presupuesto','Nivel de ejecución calculado','Limpieza','Nivel de ejecución');
+  setKpiFromSheet('sec-limpieza-presupuesto','Descuentos + penalidades','Limpieza','Descuentos + penalidades');
+
+  setKpiFromSheet('sec-operaciones-aula911','# incidencias','Aula 911','# incidencias');
+  setKpiFromSheet('sec-operaciones-aula911','Tiempo acepta solicitud','Aula 911','Tiempo acepta solicitud');
+  setKpiFromSheet('sec-operaciones-aula911','Tiempo atiende solicitud','Aula 911','Tiempo atiende solicitud');
+  setKpiFromSheet('sec-operaciones-aula911','Tiempo total de atención','Aula 911','Tiempo total de atención');
+
+  setKpiFromSheet('sec-operaciones-rondas','% cumplimiento','Rondas','% cumplimiento');
+  setKpiFromSheet('sec-operaciones-rondas','% cumplimiento encargado','Rondas','% cumplimiento encargado');
+  setKpiFromSheet('sec-operaciones-rondas','% cumplimiento Asistente','Rondas','% cumplimiento Asistente');
+  setKpiFromSheet('sec-operaciones-rondas','Total programado','Rondas','Total programado');
+  setKpiFromSheet('sec-operaciones-rondas','Total ejecutado','Rondas','Total ejecutado');
+  setKpiFromSheet('sec-operaciones-rondas','# checkpoints','Rondas','# checkpoints');
+
+  if(Array.isArray(BD_EXCEL.PROYECTOS)){
+    var total=BD_EXCEL.PROYECTOS.length;
+    var ep=BD_EXCEL.PROYECTOS.filter(function(r){return String(r.estado||'').trim().toLowerCase()==='en proceso';}).length;
+    var pen=BD_EXCEL.PROYECTOS.filter(function(r){return String(r.estado||'').trim().toLowerCase()==='pendiente';}).length;
+    setKpiByLabel('sec-proyectos-resumen','Proyectos',String(total));
+    setKpiByLabel('sec-proyectos-resumen','En proceso',String(ep));
+    setKpiByLabel('sec-proyectos-resumen','Pendientes',String(pen));
+  }
+
+  if(Array.isArray(BD_EXCEL.LISTO)){
+    var reg=BD_EXCEL.LISTO.length;
+    var op=BD_EXCEL.LISTO.filter(function(r){return String(r.operacion||'').trim().toLowerCase()==='sí' || String(r.operacion||'').trim().toLowerCase()==='si';}).length;
+    setKpiByLabel('sec-listo-resumen','Registros',String(reg));
+    setKpiByLabel('sec-listo-resumen','Operativos',String(op));
+    setKpiByLabel('sec-listo-resumen','Por implementar',String(Math.max(reg-op,0)));
+  }
+}
+
+function renderTopAulaExcel(){
+  var rows=BD_EXCEL.AULA911_TOP || [];
+  var block=document.querySelector('#sec-operaciones-aula911 .two-col .block:first-child');
+  if(block && rows.length){
+    block.querySelectorAll('.bar-row').forEach(function(x){x.remove();});
+    rows.forEach(function(r){
+      var pct=pctExcel(r.participacion);
+      var div=document.createElement('div');
+      div.className='bar-row';
+      div.innerHTML='<div class="bar-label">'+r.tipo_incidencia+'</div><div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div><div class="bar-val">'+formatPctExcel(r.participacion)+'</div>';
+      block.appendChild(div);
+    });
+  }
+  var val=kpiExcel('Aula 911','Valoración general');
+  if(val){
+    var v=nExcel(val.valor);
+    var num=document.querySelector('#sec-operaciones-aula911 .two-col .block:nth-child(2) .num');
+    if(num) num.textContent=v.toLocaleString('es-PE',{maximumFractionDigits:1});
+    var stars=document.getElementById('starsGeneral');
+    if(stars) stars.innerHTML=starsHTML(v);
+  }
+}
+
+function renderPresupuestoExcel(){
+  var rows=BD_EXCEL.LIMPIEZA_PRESUPUESTO || [];
+  if(!rows.length) return;
+  var periods=[...new Set(rows.map(function(r){return r.periodo;}))].sort();
+  var concepts=[...new Set(rows.map(function(r){return r.concepto;}))];
+  var sec=document.getElementById('sec-limpieza-presupuesto');
+  var table=sec && sec.querySelector('.table-wrap table');
+  if(table){
+    var monthNames={'01':'Enero','02':'Febrero','03':'Marzo','04':'Abril','05':'Mayo','06':'Junio','07':'Julio','08':'Agosto','09':'Septiembre','10':'Octubre','11':'Noviembre','12':'Diciembre'};
+    var head='<thead><tr><th>Ítem</th>'+periods.map(function(p){return '<th>'+monthNames[(p.split('-')[1]||'')]+'</th>';}).join('')+'<th>Total</th></tr></thead>';
+    var grand=0;
+    var body=concepts.map(function(c){
+      var total=0;
+      var tds=periods.map(function(p){
+        var row=rows.find(function(r){return r.periodo===p && r.concepto===c;});
+        var v=row?nExcel(row.monto):0; total+=v; grand+=v;
+        return '<td class="tabular">'+(v?Math.round(v).toLocaleString('es-PE'):'—')+'</td>';
+      }).join('');
+      return '<tr><td>'+c+'</td>'+tds+'<td class="tabular" style="font-weight:700">'+Math.round(total).toLocaleString('es-PE')+'</td></tr>';
+    }).join('');
+    body+='<tr class="total-row"><td>Total</td>'+periods.map(function(p){
+      var t=rows.filter(function(r){return r.periodo===p;}).reduce(function(a,r){return a+nExcel(r.monto);},0);
+      return '<td class="tabular">'+Math.round(t).toLocaleString('es-PE')+'</td>';
+    }).join('')+'<td class="tabular">'+Math.round(grand).toLocaleString('es-PE')+'</td></tr>';
+    table.innerHTML=head+'<tbody>'+body+'</tbody>';
+  }
+  var ejec=kpiExcel('Limpieza','Nivel de ejecución');
+  if(ejec && sec){
+    var pct=pctExcel(ejec.valor);
+    var fill=sec.querySelector('.progress-mini .fill');
+    var pctNode=sec.querySelector('.progress-mini .pct');
+    if(fill) fill.style.width=pct+'%';
+    if(pctNode) pctNode.textContent=pct+'%';
+  }
+  var faltas=rows.filter(function(r){return r.concepto==='Descuentos faltas/tardanzas';}).reduce(function(a,r){return a+nExcel(r.monto);},0);
+  var pen=rows.filter(function(r){return r.concepto==='Penalidades';}).reduce(function(a,r){return a+nExcel(r.monto);},0);
+  var total=faltas+pen;
+  if(sec && total>0){
+    var segs=sec.querySelectorAll('.stacked-seg');
+    if(segs[0]) segs[0].style.width=(faltas/total*100)+'%';
+    if(segs[1]) segs[1].style.width=(pen/total*100)+'%';
+    var sub=Array.from(sec.querySelectorAll('.block-sub')).find(function(x){return x.textContent.indexOf('Del total de')===0;});
+    if(sub) sub.textContent='Del total de S/ '+Math.round(total).toLocaleString('es-PE')+' en descuentos y penalidades';
+    var legends=sec.querySelectorAll('.legend-item');
+    if(legends[0]) legends[0].innerHTML='<span class="legend-dot" style="background:var(--red);"></span>Faltas / tardanzas · S/ '+Math.round(faltas).toLocaleString('es-PE');
+    if(legends[1]) legends[1].innerHTML='<span class="legend-dot" style="background:var(--amber);"></span>Penalidades · S/ '+Math.round(pen).toLocaleString('es-PE');
+  }
+}
+
+
+/* ---------- INICIATIVAS ESTRATÉGICAS · RESUMEN TD ---------- */
+var MEJORAS_ESTADO_FALLBACK = [{"estado":"Ejecutado","cantidad":129,"participacion":0.4387755102040816},{"estado":"En proceso","cantidad":88,"participacion":0.29931972789115646},{"estado":"Pendiente","cantidad":37,"participacion":0.12585034013605442},{"estado":"Cancelado","cantidad":40,"participacion":0.1360544217687075}];
+var MEJORAS_TD_ESTADOS_FALLBACK = {"EJECUTADO":[["UTP SJL",0,1,0,1,1,0,3,0,0,0,0,6],["UTP Piura",0,2,0,2,1,0,2,0,0,0,0,7],["UTP Trujillo",0,1,0,1,2,0,3,0,0,0,0,7],["UTP Lima Norte",0,2,0,0,1,0,1,0,0,0,0,4],["UTP Chimbote",0,1,0,1,3,0,2,0,0,0,0,7],["UTP Lima Centro",0,7,1,6,5,3,12,0,0,0,0,34],["UTP Lima Este",0,3,0,0,1,0,3,0,0,0,0,7],["UTP Lima Sur",0,5,1,0,1,0,2,0,0,0,0,9],["UTP Ica",0,0,0,2,2,0,2,0,0,0,0,6],["UTP Chiclayo",0,3,0,1,2,0,4,0,0,0,0,10],["UTP Huancayo",0,3,0,1,3,0,1,0,0,0,0,8],["UTP Arequipa",0,0,0,1,7,0,11,0,0,0,0,19],["Corporativo - Natalio",0,0,0,1,0,0,0,0,0,0,0,1],["UTP Iquitos",0,0,0,0,1,0,0,0,0,0,0,1],["UTP Pucallpa",0,0,0,1,0,0,0,0,0,0,0,1],["UTP Tacna",0,0,0,1,0,0,0,0,0,0,0,1],["UTP EPG Salaverry",0,0,0,0,0,0,1,0,0,0,0,1]],"EN PROCESO":[["UTP SJL",0,0,0,0,0,0,0,3,1,2,0,6],["UTP Piura",0,0,0,0,0,0,0,0,3,2,0,5],["UTP Trujillo",0,0,0,0,0,0,0,1,1,1,0,3],["UTP Lima Norte",0,0,0,0,0,0,0,2,2,1,0,5],["UTP Chimbote",0,0,0,0,0,0,0,0,1,2,0,3],["UTP Lima Centro",0,0,0,0,0,0,0,5,8,8,1,22],["UTP Lima Este",0,0,0,0,0,0,0,1,1,2,0,4],["UTP Lima Sur",0,0,0,0,0,0,0,0,2,1,0,3],["UTP Ica",0,0,0,0,0,0,0,1,2,1,0,4],["UTP Chiclayo",0,0,0,0,0,0,0,1,2,2,0,5],["UTP Huancayo",0,0,0,0,0,0,0,1,1,2,0,4],["UTP Arequipa",0,0,0,0,0,0,0,0,9,8,0,17],["Corporativo - Natalio",0,0,0,0,0,0,0,0,1,0,0,1],["UTP Iquitos",0,0,0,0,0,0,0,0,1,1,0,2],["UTP Pucallpa",0,0,0,0,0,0,0,0,1,1,0,2],["UTP Tacna",0,0,0,0,0,0,0,0,1,1,0,2],["UTP EPG Salaverry",0,0,0,0,0,0,0,0,0,0,0,0]],"PENDIENTE":[["UTP SJL",0,0,0,0,0,0,0,0,0,0,1,1],["UTP Piura",0,0,0,0,0,0,0,0,0,1,1,2],["UTP Trujillo",0,0,0,0,0,0,0,0,0,1,1,2],["UTP Lima Norte",0,0,0,0,0,0,0,0,0,3,1,4],["UTP Chimbote",0,0,0,0,0,0,0,0,0,0,1,1],["UTP Lima Centro",0,0,0,0,0,0,0,0,2,2,3,7],["UTP Lima Este",0,0,0,0,0,0,0,0,0,0,1,1],["UTP Lima Sur",0,0,0,0,0,0,0,0,0,1,1,2],["UTP Ica",0,0,0,0,0,0,0,0,0,1,1,2],["UTP Chiclayo",0,0,0,0,0,0,0,0,0,2,1,3],["UTP Huancayo",0,0,0,0,0,0,0,0,0,1,1,2],["UTP Arequipa",0,0,0,0,0,0,0,0,2,0,3,5],["Corporativo - Natalio",0,0,0,0,0,0,0,0,2,0,0,2],["UTP Iquitos",0,0,0,0,0,0,0,0,0,0,1,1],["UTP Pucallpa",0,0,0,0,0,0,0,0,0,0,1,1],["UTP Tacna",0,0,0,0,0,0,0,0,0,0,1,1],["UTP EPG Salaverry",0,0,0,0,0,0,0,0,0,0,0,0]],"CANCELADO":[["UTP SJL",1,0,0,0,0,0,0,0,0,0,0,1],["UTP Piura",2,0,0,0,0,0,0,0,0,0,0,2],["UTP Trujillo",2,0,0,0,0,0,0,0,0,0,0,2],["UTP Lima Norte",2,0,0,0,0,0,0,0,0,0,0,2],["UTP Chimbote",3,0,0,0,0,0,0,0,0,0,0,3],["UTP Lima Centro",8,0,0,0,0,0,0,0,0,0,0,8],["UTP Lima Este",2,0,0,0,0,0,0,0,0,0,0,2],["UTP Lima Sur",4,0,0,0,0,0,0,0,0,0,0,4],["UTP Ica",2,0,0,0,0,0,0,0,0,0,0,2],["UTP Chiclayo",3,0,0,0,0,0,0,0,0,0,0,3],["UTP Huancayo",2,0,0,0,0,0,0,0,0,0,0,2],["UTP Arequipa",6,0,0,0,0,0,0,0,0,0,0,6],["Corporativo - Natalio",0,0,0,0,0,0,0,0,0,0,0,0],["UTP Iquitos",1,0,0,0,0,0,0,0,0,0,0,1],["UTP Pucallpa",1,0,0,0,0,0,0,0,0,0,0,1],["UTP Tacna",1,0,0,0,0,0,0,0,0,0,0,1],["UTP EPG Salaverry",0,0,0,0,0,0,0,0,0,0,0,0]]};
+
+function mejoraKey(obj,candidates){
+  var keys=Object.keys(obj||{});
+  for(var i=0;i<candidates.length;i++){
+    var t=String(candidates[i]).trim().toLowerCase();
+    var f=keys.find(function(k){return String(k).trim().toLowerCase()===t;});
+    if(f) return f;
+  }
+  return null;
+}
+function mejoraFechaTD(v){
+  if(v===null||v===undefined||String(v).trim()==='') return null;
+  // SheetJS puede entregar fechas como Date, texto o número serial de Excel.
+  if(v instanceof Date && !isNaN(v.getTime())) return new Date(v.getFullYear(),v.getMonth(),v.getDate());
+  if(typeof v==='number' && isFinite(v)){
+    // Serial de Excel (sistema 1900).
+    var base=new Date(1899,11,30);
+    var dnum=new Date(base.getTime()+Math.round(v)*86400000);
+    if(!isNaN(dnum.getTime())) return new Date(dnum.getFullYear(),dnum.getMonth(),dnum.getDate());
+  }
+  var s=String(v).trim();
+  var m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+  if(m){
+    var d1=new Date(+m[3],+m[2]-1,+m[1]);
+    if(!isNaN(d1.getTime())) return d1;
+  }
+  var d=new Date(s);
+  if(!isNaN(d.getTime())) return new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  return null;
+}
+function mejoraMesBucket(v){
+  var d=mejoraFechaTD(v);
+  if(!d) return null;
+  var corte=mejoraFechaTD(dashboardConfig('iniciativas_fecha_corte','01/03/2026')) || new Date(2026,2,1);
+  // TD: todo lo realizado antes del 01/03/2026 va en <1/03/2026.
+  if(d<corte) return 0;
+  // TD: marzo a diciembre de 2026 ocupan sus respectivas columnas.
+  if(d.getFullYear()===2026 && d.getMonth()>=2 && d.getMonth()<=11) return d.getMonth()-1;
+  return null;
+}
+function buildMejorasTDDesdeBD(rows){
+  if(!Array.isArray(rows)||!rows.length) return null;
+  var ck=mejoraKey(rows[0],['CAMPUS','SEDE','SEDE_NOMBRE']);
+  var ek=mejoraKey(rows[0],['ESTADO PROYECTO OPERATIVO','ESTADO','ESTADO PROYECTO']);
+  var fk=mejoraKey(rows[0],['FECHA FIN PLANIFICADA','FECHA FIN\nPLANIFICADA','FECHA FIN']);
+  if(!ck||!ek||!fk) return null;
+  var out={};
+  ['EJECUTADO','EN PROCESO','PENDIENTE','CANCELADO'].forEach(function(st){
+    var g={};
+    rows.forEach(function(r){
+      if(String(r[ek]||'').trim().toUpperCase()!==st) return;
+      var c=String(r[ck]||'').trim(); if(!c) return;
+      if(!g[c]) g[c]=[c,0,0,0,0,0,0,0,0,0,0,0,0];
+      var i=mejoraMesBucket(r[fk]);
+      // Solo se contabilizan las fechas que pertenecen al rango que utiliza TD.
+      // La columna <1/03/2026 representa literalmente fechas anteriores al 01/03/2026.
+      if(i===null) return;
+      g[c][i+1]++; g[c][12]++;
+    });
+    out[st]=Object.keys(g).map(function(k){return g[k];});
+  });
+  return out;
+}
+function buildMejorasEstadoDesdeBD(rows){
+  if(!Array.isArray(rows)||!rows.length) return null;
+  var ek=mejoraKey(rows[0],['ESTADO PROYECTO OPERATIVO','ESTADO','ESTADO PROYECTO']);
+  if(!ek) return null;
+  var c={'EJECUTADO':0,'EN PROCESO':0,'PENDIENTE':0,'CANCELADO':0};
+  rows.forEach(function(r){var s=String(r[ek]||'').trim().toUpperCase();if(c[s]!==undefined)c[s]++;});
+  var t=c.EJECUTADO+c['EN PROCESO']+c.PENDIENTE+c.CANCELADO;
+  return [
+    {estado:'Ejecutado',cantidad:c.EJECUTADO,participacion:t?c.EJECUTADO/t:0},
+    {estado:'En proceso',cantidad:c['EN PROCESO'],participacion:t?c['EN PROCESO']/t:0},
+    {estado:'Pendiente',cantidad:c.PENDIENTE,participacion:t?c.PENDIENTE/t:0},
+    {estado:'Cancelado',cantidad:c.CANCELADO,participacion:t?c.CANCELADO/t:0}
+  ];
+}
+function renderMejorasEstadoExcel(){
+  var rows=BD_EXCEL.MEJORAS_ESTADO||MEJORAS_ESTADO_FALLBACK, sec=document.getElementById('sec-mejoras-resumen');
+  if(!sec||!rows.length)return;
+  var cards=sec.querySelectorAll('.kpi-card'), by={};
+  rows.forEach(function(r){by[String(r.estado).trim()]=r;});
+  var states=['Ejecutado','En proceso','Pendiente','Cancelado'], total=rows.reduce(function(a,r){return a+nExcel(r.cantidad);},0);
+  states.forEach(function(st,i){
+    var r=by[st]; if(!r||!cards[i])return;
+    var p=pctExcel(r.participacion), n=Math.round(nExcel(r.cantidad));
+    cards[i].querySelector('.num').textContent=n.toLocaleString('es-PE');
+    cards[i].querySelector('.label').textContent=st+' · '+formatPctExcel(r.participacion);
+    var bar=sec.querySelector('[data-mej-bar="'+st+'"]'); if(bar)bar.style.width=(total?n/total*100:0)+'%';
+  });
+  if(cards[4]){cards[4].querySelector('.num').textContent=Math.round(total).toLocaleString('es-PE');cards[4].querySelector('.label').textContent='Total · 100%';}
+  var colors={'Ejecutado':'var(--green)','En proceso':'var(--red)','Pendiente':'var(--amber)','Cancelado':'var(--muted-2)'}, legend=sec.querySelector('#mejorasEstadoLegend');
+  if(legend)legend.innerHTML=states.map(function(st){var r=by[st]||{cantidad:0,participacion:0};return '<div class="legend-item"><span class="legend-dot" style="background:'+colors[st]+';"></span>'+st+' · '+Math.round(nExcel(r.cantidad)).toLocaleString('es-PE')+' ('+formatPctExcel(r.participacion)+')</div>';}).join('');
+}
+function getMejorasEstadosSeleccionados(){
+  return Array.prototype.slice.call(document.querySelectorAll('#mejEstadoMenu input[type="checkbox"]:checked')).map(function(x){return x.value;});
+}
+function updateMejorasEstadoTrigger(){
+  var vals=getMejorasEstadosSeleccionados(), node=document.getElementById('mejEstadoTriggerText');
+  if(!node) return;
+  if(!vals.length){node.textContent='ESTADO · (Todas)';return;}
+  node.textContent=vals.length===1 ? 'ESTADO · '+vals[0] : 'ESTADO · '+vals.length+' seleccionados';
+}
+function renderMejorasTD(){
+  var body=document.getElementById('tblMejoras'); if(!body)return;
+  var selected=getMejorasEstadosSeleccionados();
+  var q=((document.getElementById('mejSearch')||{}).value||'').trim().toLowerCase();
+  var source=BD_EXCEL.MEJORAS_TD_ESTADOS||MEJORAS_TD_ESTADOS_FALLBACK, rows=[];
+  var all={};
+  var estados=selected.length ? selected : Object.keys(source);
+  estados.forEach(function(st){
+    (source[st]||[]).forEach(function(r){
+      var campus=String(r[0]||'').trim(); if(!campus)return;
+      if(!all[campus]) all[campus]=[campus,0,0,0,0,0,0,0,0,0,0,0,0];
+      for(var i=1;i<=12;i++) all[campus][i]+=nExcel(r[i]);
+    });
+  });
+  rows=Object.keys(all).map(function(k){return all[k];});
+  rows=rows.filter(function(r){return String(r[0]||'').toLowerCase().indexOf(q)!==-1;}).sort(function(a,b){return String(a[0]).localeCompare(String(b[0]),'es');});
+  // Identifica qué columnas de periodo no tienen datos para el filtro actual.
+  // Esas columnas se ocultan por completo para que el cuadro conserve la lógica visual de TD.
+  var colHasData=new Array(13).fill(false);
+  rows.forEach(function(r){for(var i=1;i<=12;i++){if(nExcel(r[i])!==0) colHasData[i]=true;}});
+
+  function tdMej(v,i){
+    var hidden=(i>=1 && i<=11 && !colHasData[i]);
+    var cls=(i===0?'name-cell':'tabular')+(hidden?' mej-col-hidden':'');
+    var txt=(v===null||v===undefined||v===''||(!hidden && i>0 && nExcel(v)===0)?(hidden?'': '—'):(i===0?String(v):Math.round(nExcel(v))));
+    return '<td class="'+cls+'">'+txt+'</td>';
+  }
+  var out=rows.map(function(r){return '<tr>'+r.map(tdMej).join('')+'</tr>';}).join('');
+  var tot=new Array(13).fill(0);
+  if(rows.length){rows.forEach(function(r){for(var i=1;i<=12;i++)tot[i]+=nExcel(r[i]);});}
+  if(!q&&rows.length){
+    out+='<tr class="total-row"><td class="name-cell">Total general</td>'+tot.slice(1).map(function(v,idx){var i=idx+1;return '<td class="tabular'+(!colHasData[i]?' mej-col-hidden':'')+'">'+(colHasData[i]?Math.round(v):'')+'</td>';}).join('')+'</tr>';
+  }
+  body.innerHTML=out||'<tr><td colspan="13" style="text-align:center;color:var(--muted);padding:20px;">Sin resultados</td></tr>';
+
+  // Oculta también los encabezados de periodos sin datos. El Total general siempre permanece visible.
+  var ths=document.querySelectorAll('#theadMejoras tr:nth-child(2) th');
+  ths.forEach(function(th,i){
+    if(i>=1 && i<=11) th.classList.toggle('mej-col-hidden',!colHasData[i]);
+    else th.classList.remove('mej-col-hidden');
+  });
+  var top=document.querySelector('#theadMejoras tr:first-child th[colspan]');
+  if(top) top.setAttribute('colspan',String(colHasData.slice(1,12).filter(Boolean).length));
+  var topLast=document.querySelector('#theadMejoras tr:first-child th:last-child');
+  if(topLast) topLast.classList.remove('mej-col-hidden');
+  var status=document.getElementById('mejorasDataStatus');
+  if(status){
+    var n=rows.reduce(function(a,r){return a+nExcel(r[12]);},0);
+    var estadoTxt=selected.length ? selected.join(' + ') : '(Todas)';
+    status.textContent='TD · ESTADO: '+estadoTxt+' · '+rows.length+' campus · '+Math.round(n).toLocaleString('es-PE')+' iniciativas';
+  }
+}
+function renderMejoras(){renderMejorasTD();}
+
+function updateProjectDetailExcel(sectionId, needle){
+  var rows=BD_EXCEL.PROYECTOS || [];
+  var needleNorm=needle.trim().toLowerCase();
+  var r=rows.find(function(x){return String(x.proyecto).trim().toLowerCase()===needleNorm;});
+  if(!r){ r=rows.find(function(x){ var p=String(x.proyecto||'').trim().toLowerCase(); if(needleNorm.indexOf('huamanga')!==-1) return p.indexOf('huamanga')!==-1; if(needleNorm.indexOf('huanuco')!==-1) return p.indexOf('huánuco')!==-1 || p.indexOf('huanuco')!==-1; if(needleNorm.indexOf('juliaca')!==-1) return p.indexOf('juliaca')!==-1; if(needleNorm.indexOf('lima norte')!==-1) return p.indexOf('lima norte')!==-1; return false; }); }
+  var sec=document.getElementById(sectionId);
+  if(!r || !sec) return;
+
+  var obra=pctExcel(r.avance_obra_pct);
+  var compras=pctExcel(r.avance_compras_pct);
+  var detailRows=BD_EXCEL.PROYECTO_DETALLE || [];
+  var detail=detailRows.find(function(x){return String(x.campus||'').trim().toLowerCase()===String(needleNorm).trim().toLowerCase();});
+  if(!detail){ detail=detailRows.find(function(x){var c=String(x.campus||'').toLowerCase(); if(needleNorm.indexOf('huamanga')!==-1)return c.indexOf('huamanga')!==-1; if(needleNorm.indexOf('huanuco')!==-1)return c.indexOf('huánuco')!==-1||c.indexOf('huanuco')!==-1; if(needleNorm.indexOf('juliaca')!==-1)return c.indexOf('juliaca')!==-1; if(needleNorm.indexOf('lima norte')!==-1)return c.indexOf('lima norte')!==-1; return false;}); }
+  // El avance de implementación se calcula siempre como el promedio
+  // entre avance de obra y avance de compras.
+  var implementacion=(obra+compras)/2;
+  var implementacionBlank=false;
+
+  var obraValue=sec.querySelector('[data-kpi="obra"]');
+  var comprasValue=sec.querySelector('[data-kpi="compras"]');
+  var implementacionValue=sec.querySelector('[data-kpi="implementacion"]');
+
+  var obraFill=sec.querySelector('[data-progress="obra"]');
+  var comprasFill=sec.querySelector('[data-progress="compras"]');
+  var implementacionFill=sec.querySelector('[data-progress="implementacion"]');
+
+  var date=sec.querySelector('[data-project-date]');
+
+  if(obraValue) obraValue.textContent=obra+'%';
+  if(comprasValue) comprasValue.textContent=compras+'%';
+  if(implementacionValue) implementacionValue.textContent=implementacion.toLocaleString('es-PE',{maximumFractionDigits:1})+'%';
+
+  if(obraFill) obraFill.style.width=obra+'%';
+  if(comprasFill) comprasFill.style.width=compras+'%';
+  if(implementacionFill) implementacionFill.style.width=implementacion+'%';
+
+  if(date) date.textContent=(detail && detail.fecha_objetivo_texto) || r.fecha_objetivo_texto || '—';
+  var follow=sec.querySelector('.project-follow-link');
+  if(follow && detail && detail.url_seguimiento){ follow.href=detail.url_seguimiento; }
+}
+
+
+/* Datos actuales de MEJORAS_PROGRAMACION adjuntos por el usuario.
+   Se usan como respaldo para conservar la información actualizada si el Excel remoto
+   todavía no contiene estos datos. Si el Excel remoto cambia su estructura o contenido,
+   la tabla se adapta automáticamente. */
+var MEJORAS_PROGRAMACION_ACTUAL = [{"campus":"Corporativo - Natalio","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":1.0,"jun":0.0,"jul":0.0,"agos":0.0,"set":0.0,"oct":3.0,"nov":0.0,"dic":0.0,"total":4.0},{"campus":"UTP Arequipa","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":1.0,"jun":7.0,"jul":0.0,"agos":6.0,"set":1.0,"oct":18.0,"nov":6.0,"dic":3.0,"total":42.0},{"campus":"UTP Chiclayo","fecha_inicio_texto":"","fecha_fin_texto":"","mar":3.0,"abr":0.0,"may":1.0,"jun":2.0,"jul":0.0,"agos":2.0,"set":2.0,"oct":4.0,"nov":3.0,"dic":1.0,"total":18.0},{"campus":"UTP Chimbote","fecha_inicio_texto":"","fecha_fin_texto":"","mar":1.0,"abr":0.0,"may":1.0,"jun":3.0,"jul":0.0,"agos":1.0,"set":1.0,"oct":2.0,"nov":1.0,"dic":1.0,"total":11.0},{"campus":"UTP Huancayo","fecha_inicio_texto":"","fecha_fin_texto":"","mar":3.0,"abr":0.0,"may":1.0,"jun":3.0,"jul":0.0,"agos":0.0,"set":1.0,"oct":2.0,"nov":2.0,"dic":1.0,"total":13.0},{"campus":"UTP Ica","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":2.0,"jun":2.0,"jul":0.0,"agos":2.0,"set":1.0,"oct":2.0,"nov":2.0,"dic":1.0,"total":12.0},{"campus":"UTP Iquitos","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":0.0,"jun":0.0,"jul":0.0,"agos":0.0,"set":0.0,"oct":1.0,"nov":1.0,"dic":1.0,"total":3.0},{"campus":"UTP Lima Centro","fecha_inicio_texto":"","fecha_fin_texto":"","mar":7.0,"abr":1.0,"may":6.0,"jun":5.0,"jul":3.0,"agos":6.0,"set":5.0,"oct":19.0,"nov":7.0,"dic":4.0,"total":63.0},{"campus":"UTP Lima Este","fecha_inicio_texto":"","fecha_fin_texto":"","mar":3.0,"abr":0.0,"may":0.0,"jun":1.0,"jul":0.0,"agos":1.0,"set":1.0,"oct":4.0,"nov":1.0,"dic":1.0,"total":12.0},{"campus":"UTP Lima Norte","fecha_inicio_texto":"","fecha_fin_texto":"","mar":2.0,"abr":0.0,"may":0.0,"jun":1.0,"jul":0.0,"agos":1.0,"set":2.0,"oct":2.0,"nov":4.0,"dic":1.0,"total":13.0},{"campus":"UTP Lima Sur","fecha_inicio_texto":"","fecha_fin_texto":"","mar":5.0,"abr":1.0,"may":0.0,"jun":1.0,"jul":0.0,"agos":1.0,"set":0.0,"oct":3.0,"nov":2.0,"dic":1.0,"total":14.0},{"campus":"UTP Piura","fecha_inicio_texto":"","fecha_fin_texto":"","mar":2.0,"abr":0.0,"may":2.0,"jun":1.0,"jul":0.0,"agos":2.0,"set":0.0,"oct":4.0,"nov":2.0,"dic":1.0,"total":14.0},{"campus":"UTP Pucallpa","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":1.0,"jun":0.0,"jul":0.0,"agos":0.0,"set":0.0,"oct":1.0,"nov":1.0,"dic":1.0,"total":4.0},{"campus":"UTP SJL","fecha_inicio_texto":"","fecha_fin_texto":"","mar":1.0,"abr":0.0,"may":1.0,"jun":1.0,"jul":0.0,"agos":1.0,"set":4.0,"oct":3.0,"nov":1.0,"dic":1.0,"total":13.0},{"campus":"UTP Tacna","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":1.0,"jun":0.0,"jul":0.0,"agos":0.0,"set":0.0,"oct":1.0,"nov":1.0,"dic":1.0,"total":4.0},{"campus":"UTP Trujillo","fecha_inicio_texto":"","fecha_fin_texto":"","mar":1.0,"abr":0.0,"may":1.0,"jun":2.0,"jul":0.0,"agos":2.0,"set":2.0,"oct":1.0,"nov":2.0,"dic":1.0,"total":12.0},{"campus":"UTP EPG Salaverry","fecha_inicio_texto":"","fecha_fin_texto":"","mar":0.0,"abr":0.0,"may":0.0,"jun":0.0,"jul":0.0,"agos":0.0,"set":0.0,"oct":1.0,"nov":0.0,"dic":0.0,"total":1.0}];
+var MEJORAS_EXCEL_COLUMNS = MEJORAS_PROGRAMACION_ACTUAL.length ? Object.keys(MEJORAS_PROGRAMACION_ACTUAL[0]) : [];
+var MEJORAS_EXCEL_ROWS = MEJORAS_PROGRAMACION_ACTUAL.slice();
+// Fix: antes el encabezado (thead) de esta tabla solo se generaba DESPUÉS de que
+// el Excel remoto de GitHub cargara con éxito (cargarExcelGitHub -> syncMejorasTableSchema).
+// Si esa carga fallaba o tardaba (CORS, red, ruta relativa, etc.), la tabla se veía vacía
+// aunque los datos ya estuvieran disponibles localmente. Ahora se construye el encabezado
+// de inmediato con los datos locales, y se sobreescribe sin problema si el Excel remoto
+// carga después.
+BD_EXCEL.MEJORAS_PROGRAMACION = MEJORAS_PROGRAMACION_ACTUAL.slice();
+syncMejorasTableSchema();
+
+function mejorasHeaderLabel(key){
+  var labels={
+    sede:'SEDE',
+    campus:'SEDE',
+    fecha_inicio_texto:'Fecha Inicio',
+    fecha_fin_texto:'Fecha fin',
+    mar:'Mar', abr:'Abr', may:'May', jun:'Jun', jul:'Jul',
+    agos:'Agos', ago:'Ago', set:'Set', oct:'Oct', nov:'Nov', dic:'Dic',
+    total:'Total'
+  };
+  var k=String(key||'').trim();
+  if(labels[k]) return labels[k];
+  return k.replace(/_/g,' ').replace(/\b\w/g,function(c){return c.toUpperCase();});
+}
+
+function isMejorasNumericColumn(rows,key){
+  var found=false;
+  for(var i=0;i<rows.length;i++){
+    var v=rows[i][key];
+    if(v===null || v===undefined || v==='') continue;
+    found=true;
+    if(typeof v==='number' && Number.isFinite(v)) continue;
+    var n=nExcel(v);
+    if(String(v).trim()!=='' && Number.isFinite(n)) continue;
+    return false;
+  }
+  return found;
+}
+
+function findMejorasColumn(rows, candidates){
+  if(!rows || !rows.length) return null;
+  var keys=Object.keys(rows[0]||{});
+  for(var i=0;i<candidates.length;i++){
+    var wanted=String(candidates[i]).trim().toLowerCase();
+    var exact=keys.find(function(k){return String(k).trim().toLowerCase()===wanted;});
+    if(exact) return exact;
+  }
+  return null;
+}
+
+function syncMejorasTableSchema(){
+  var rows=(BD_EXCEL.MEJORAS_PROGRAMACION || []).filter(function(r){
+    return r && Object.keys(r).some(function(k){return r[k]!=='' && r[k]!==null && r[k]!==undefined;});
+  });
+  MEJORAS_EXCEL_ROWS=rows.slice();
+  MEJORAS_EXCEL_COLUMNS=rows.length ? Object.keys(rows[0]) : [];
+
+  // En Resumen → Iniciativas Estratégicas se respeta la estructura de encabezados
+  // de la tabla dinámica TD (filas 137-138), no la estructura de MEJORAS_PROGRAMACION.
+  var thead=document.getElementById('theadMejoras');
+  if(!thead) return;
+  thead.innerHTML=''+
+    '<tr>'+
+      '<th class="name-cell">#</th>'+
+      '<th colspan="11">Meses (FECHA FIN<br>PLANIFICADA)</th>'+
+      '<th></th>'+
+    '</tr>'+
+    '<tr>'+
+      '<th class="name-cell">'+getExcelHeader('MEJORAS_PROGRAMACION','col_1','CAMPUS')+'</th>'+
+      '<th>&lt;'+String(dashboardConfig('iniciativas_fecha_corte','01/03/2026')).replace(/^0/,'')+'</th>'+
+      '<th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_5','Mar')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_6','Abr')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_7','May')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_8','Jun')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_9','Jul')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_10','Ago')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_11','Set')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_12','Oct')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_13','Nov')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_14','Dic')+'</th><th>'+getExcelHeader('MEJORAS_PROGRAMACION','col_15','Total general')+'</th>'+
+    '</tr>';
+}
+
+function renderMejorasDesdeExcel(){
+  // La pestaña Resumen → Iniciativas Estratégicas se alimenta del resumen TD
+  // construido desde BD_INICIATIVAS, respetando sus encabezados y filtros múltiples.
+  renderMejorasTD();
+}
+
+function applyExcelToArrays(){
+  if(BD_EXCEL.LIMPIEZA_COBERTURA){
+    COBERTURA=BD_EXCEL.LIMPIEZA_COBERTURA.map(function(r){return [
+      r.zona,r.campus,nExcel(r.dot_m),nExcel(r.dot_t),nExcel(r.dot_n),nExcel(r.cob_m),nExcel(r.cob_t),nExcel(r.cob_n),nExcel(r.pend_m),nExcel(r.pend_t),nExcel(r.pend_n),nExcel(r.pend_total),pctExcel(r.cobertura_pct)
+    ];});
+    var dt=[2,3,4].map(function(i){return COBERTURA.reduce(function(a,r){return a+r[i];},0);});
+    var ct=[5,6,7].map(function(i){return COBERTURA.reduce(function(a,r){return a+r[i];},0);});
+    var pt=[8,9,10].map(function(i){return COBERTURA.reduce(function(a,r){return a+r[i];},0);});
+    var pend=pt.reduce(function(a,b){return a+b;},0), prog=dt.reduce(function(a,b){return a+b;},0), cub=ct.reduce(function(a,b){return a+b;},0);
+    COBERTURA_TOTAL=['','Total'].concat(dt,ct,pt,[pend, prog?Math.round(cub/prog*100):0]);
+  }
+  if(BD_EXCEL.AULA911_CAMPUS){
+    AULA911=BD_EXCEL.AULA911_CAMPUS.map(function(r){return [r.campus,nExcel(r.tiempo_acepta_min),nExcel(r.tiempo_atiende_min),nExcel(r.tiempo_total_min),r.valoracion===''?null:nExcel(r.valoracion),nExcel(r.es_subsede)];});
+    var ka=kpiExcel('Aula 911','Tiempo acepta solicitud'), kb=kpiExcel('Aula 911','Tiempo atiende solicitud'), kt=kpiExcel('Aula 911','Tiempo total de atención'), kv=kpiExcel('Aula 911','Valoración general');
+    AULA911_TOTAL=['Total',ka?nExcel(ka.valor):4.33,kb?nExcel(kb.valor):4.84,kt?nExcel(kt.valor):9.2,kv?nExcel(kv.valor):4.6];
+  }
+  if(BD_EXCEL.RONDAS){
+    RONDAS=BD_EXCEL.RONDAS.map(function(r){return [r.sede,nExcel(r.dispositivos_asignados),nExcel(r.responsables),nExcel(r.programado),nExcel(r.ejecutado),pctExcel(r.cumplimiento_pct),nExcel(r.es_subsede)];});
+    var sum=function(i){return RONDAS.filter(function(r){return !r[6];}).reduce(function(a,r){return a+r[i];},0);};
+    var k=kpiExcel('Rondas','% cumplimiento');
+    RONDAS_TOTAL=['Total',sum(1),sum(2),sum(3),sum(4),k?pctExcel(k.valor):72];
+  }
+  if(BD_EXCEL.PROYECTOS){
+    PROYECTOS=BD_EXCEL.PROYECTOS.map(function(r){return [r.proyecto,r.estado,pctExcel(r.avance_obra_pct),pctExcel(r.avance_compras_pct),r.fecha_objetivo_texto,r.con_observaciones,r.nueva_fecha_texto];});
+  }
+  if(BD_EXCEL.MEJORAS_PROGRAMACION){
+    // Esta tabla queda vinculada 1:1 al encabezado de Excel.
+    // No se fija una cantidad de columnas en el HTML.
+    MEJORAS_EXCEL_ROWS=BD_EXCEL.MEJORAS_PROGRAMACION.slice();
+    MEJORAS_EXCEL_COLUMNS=MEJORAS_EXCEL_ROWS.length ? Object.keys(MEJORAS_EXCEL_ROWS[0]) : [];
+    MEJORAS=MEJORAS_EXCEL_ROWS.map(function(r){
+      return MEJORAS_EXCEL_COLUMNS.map(function(key){ return r[key]; });
+    });
+    syncMejorasTableSchema();
+  }
+  if(BD_EXCEL.LISTO){
+    LISTO=BD_EXCEL.LISTO.map(function(r){return [r.campus,pctExcel(r.diseno_pct),pctExcel(r.obra_pct),r.operacion,r.fecha_objetivo_texto,r.con_observacion,r.nueva_fecha_texto];});
+  }
+}
+
+function applyConfigExcel(){
+  var rows=BD_EXCEL.CONFIG_HTML || [];
+  if(!rows.length) return;
+
+  rows.forEach(function(r){
+    var sel=String(r.selector||'').trim();
+    var type=String(r.tipo||'text').trim().toLowerCase();
+    var attr=String(r.atributo||'').trim();
+    var val=(r.valor===null || r.valor===undefined) ? '' : String(r.valor);
+    if(!sel) return;
+
+    // SECTION_META: selector format meta:<section-id>:<eyebrow|title>
+    if(sel.indexOf('meta:')===0){
+      var parts=sel.split(':');
+      var sid=parts[1], field=parts[2];
+      if(SECTION_META && SECTION_META[sid] && (field==='eyebrow' || field==='title')) SECTION_META[sid][field]=val;
+      return;
+    }
+
+    try{
+      var nodes=document.querySelectorAll(sel);
+      nodes.forEach(function(el){
+        if(type==='attr' && attr){ el.setAttribute(attr,val); }
+        else if(type==='html'){ el.innerHTML=val; }
+        else { el.textContent=val; }
+      });
+    }catch(e){ console.warn('CONFIG_HTML selector inválido:',sel,e); }
+  });
+
+  // Re-render the current topbar metadata after configuration is loaded.
+  var active=document.querySelector('.nav-item.active');
+  if(active && typeof goTo==='function') goTo(active.dataset.target);
+}
+
+
+function updateImplementacionesExcel(){
+  var rows=BD_EXCEL.IMPLEMENTACIONES||[];
+  if(!rows.length) return;
+  var cards=document.querySelectorAll('#sec-mejoras-ate .implementacion-tab');
+  rows.forEach(function(r,i){
+    var card=cards[i]; if(!card) return;
+    var title=card.querySelector('.implementacion-title');
+    var pct=card.querySelector('.implementacion-pct');
+    var fill=card.querySelector('.implementacion-fill');
+    if(title) title.textContent=r.titulo||title.textContent;
+    if(pct) pct.textContent=(r.avance_pct===''||r.avance_pct===null||r.avance_pct===undefined)?'—':pctExcel(r.avance_pct)+' %';
+    if(fill) fill.style.width=(r.avance_pct===''?0:pctExcel(r.avance_pct))+'%';
+    if(r.url) card.href=r.url;
+  });
+}
+/* Fotos insertadas SOBRE las celdas D de IMAGENES_PROYECTOS (formato XLSX OOXML). */
+async function leerFotosInsertadas(buffer, workbook){
+ const fotos={};
+ if(typeof JSZip==='undefined'||!workbook.Sheets.IMAGENES_PROYECTOS)return fotos;
+ const norm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+ const zip=await JSZip.loadAsync(buffer);
+ const parse=txt=>new DOMParser().parseFromString(txt,'application/xml');
+ const tags=(el,name)=>Array.from(el.getElementsByTagName('*')).filter(x=>x.localName===name);
+ const att=(el,name)=>el?.getAttribute(name)||el?.getAttribute('r:'+name)||Array.from(el?.attributes||[]).find(a=>a.localName===name)?.value||'';
+ const xml=async path=>zip.file(path)?parse(await zip.file(path).async('string')):null;
+ const sheetIdx=workbook.SheetNames.indexOf('IMAGENES_PROYECTOS')+1;
+ const sheetXml=await xml('xl/worksheets/sheet'+sheetIdx+'.xml');
+ const sr=await xml('xl/worksheets/_rels/sheet'+sheetIdx+'.xml.rels');
+ if(!sheetXml||!sr)return fotos;
+ const drawingRef=tags(sheetXml,'drawing')[0];
+ const drawingRel=tags(sr,'Relationship').find(x=>att(x,'Id')===att(drawingRef,'id'));
+ if(!drawingRel)return fotos;
+ const clean=(base,relative)=>{const stack=base.split('/').slice(0,-1);for(const v of relative.split('/')){if(v==='..')stack.pop();else if(v&&v!=='.')stack.push(v);}return stack.join('/');};
+ const drawingPath=clean('xl/worksheets/sheet'+sheetIdx+'.xml',att(drawingRel,'Target').replace(/^\//,''));
+ const drawing=await xml(drawingPath);
+ const drawingRels=await xml(drawingPath.replace(/\/([^/]+)$/, '/_rels/$1.rels'));
+ if(!drawing||!drawingRels)return fotos;
+ const rels=tags(drawingRels,'Relationship');
+ const ws=workbook.Sheets.IMAGENES_PROYECTOS;
+ const anchors=Array.from(drawing.documentElement.children).filter(el=>['oneCellAnchor','twoCellAnchor'].includes(el.localName));
+ for(const anchor of anchors){
+  const from=tags(anchor,'from')[0];if(!from)continue;
+  const row=Number(tags(from,'row')[0]?.textContent), col=Number(tags(from,'col')[0]?.textContent);
+  if(!Number.isFinite(row)||col<3)continue;
+  const project=String(ws['A'+(row+1)]?.v||'').trim();
+  const tipo=norm(ws['B'+(row+1)]?.v||'galeria');
+  if(!project)continue;
+  const blip=tags(anchor,'blip')[0];const rid=att(blip,'embed');
+  const rel=rels.find(x=>att(x,'Id')===rid);if(!rel)continue;
+  const path=clean(drawingPath,att(rel,'Target').replace(/^\//,''));
+  const file=zip.file(path);if(!file)continue;
+  const ext=path.split('.').pop().toLowerCase();
+  const mime={jpeg:'image/jpeg',jpg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp'}[ext];
+  if(!mime)continue;
+  const base64=await file.async('base64');
+  const key=norm(project);(fotos[key]??=[]).push({tipo:tipo,orden:Number(ws['C'+(row+1)]?.v||0),src:'data:'+mime+';base64,'+base64});
+ }
+ for(const arr of Object.values(fotos))arr.sort((a,b)=>a.orden-b.orden);
+ return fotos;
+}
+async function cargarExcelGitHub(){
+  if(typeof XLSX==='undefined') throw new Error('No se cargó el lector de Excel (SheetJS).');
+
+  var resp=null, buffer=null, lastError=null;
+  for(var ui=0; ui<EXCEL_GITHUB_URLS.length; ui++){
+    var candidate=EXCEL_GITHUB_URLS[ui]+(EXCEL_GITHUB_URLS[ui].indexOf('?')===-1?'?':'&')+'v='+Date.now();
+    try{
+      var rr=await fetch(candidate,{cache:'no-store',redirect:'follow'});
+      if(rr.ok){
+        resp=rr;
+        EXCEL_GITHUB_URL=EXCEL_GITHUB_URLS[ui];
+        buffer=await rr.arrayBuffer();
+        break;
+      }
+      lastError=new Error('HTTP '+rr.status+' para '+EXCEL_GITHUB_URLS[ui]);
+    }catch(e){ lastError=e; }
+  }
+  if(!resp || !buffer) throw (lastError || new Error('No se pudo leer el Excel de GitHub'));
+
+  var workbook=XLSX.read(buffer,{type:'array',cellDates:false});
+  var data={};
+
+  workbook.SheetNames.forEach(function(sheetName){
+    var ws=workbook.Sheets[sheetName];
+    data[sheetName]=XLSX.utils.sheet_to_json(ws,{defval:'',raw:true});
+  });
+
+  // MEJORAS_PROGRAMACION se busca sin depender de mayúsculas/minúsculas.
+  var mejorasSheetName=workbook.SheetNames.find(function(name){
+    return String(name).trim().toLowerCase()==='mejoras_programacion';
+  });
+  if(mejorasSheetName){
+    // MEJORAS_PROGRAMACION usa "campus" como columna de identificación.
+    // Se conserva el encabezado original del Excel y su valor exactamente como viene.
+    var rawMejoras=data[mejorasSheetName] || [];
+    data.MEJORAS_PROGRAMACION=rawMejoras.map(function(row){
+      var out={};
+      var keys=Object.keys(row||{});
+      if(keys.length){
+        var campusKey=keys.find(function(k){ return String(k).trim().toLowerCase()==='campus'; }) || keys[0];
+        out.campus = row[campusKey]===null || row[campusKey]===undefined ? '' : String(row[campusKey]);
+        keys.forEach(function(key){
+          if(key!==campusKey) out[key]=row[key];
+        });
+      }
+      return out;
+    });
+  }
+
+  // La pestaña Resumen de Iniciativas reproduce la tabla dinámica TD
+  // a partir de BD_INICIATIVAS cuando esa hoja existe en el Excel conectado.
+  var bdSheetName=workbook.SheetNames.find(function(name){
+    return String(name).trim().toLowerCase()==='bd_iniciativas';
+  }) || workbook.SheetNames.find(function(name){
+    return String(name).trim().toLowerCase()==='bd_iniciativas (2)';
+  });
+  if(bdSheetName){
+    var bdWs=workbook.Sheets[bdSheetName];
+    // BD_INICIATIVAS tiene sus encabezados en la fila 6; se detecta para no
+    // interpretar las filas de presupuesto superiores como encabezados.
+    var ref=bdWs && bdWs['!ref'] ? XLSX.utils.decode_range(bdWs['!ref']) : null;
+    var headerRow=5;
+    if(ref){
+      for(var rr=0; rr<=Math.min(ref.e.r,20); rr++){
+        var vals=[];
+        for(var cc=ref.s.c; cc<=ref.e.c; cc++) vals.push(bdWs[XLSX.utils.encode_cell({r:rr,c:cc})]?.v ?? '');
+        var txt=vals.map(function(v){return String(v||'').trim().toUpperCase();});
+        if(txt.some(function(v){return v==='CAMPUS';}) && txt.some(function(v){return v.indexOf('ESTADO')===0 || v.indexOf('ESTADO\nPROYECTO')===0;})){headerRow=rr;break;}
+      }
+    }
+    var bdRows=XLSX.utils.sheet_to_json(bdWs,{defval:'',raw:true,range:headerRow});
+    data.BD_INICIATIVAS=bdRows;
+    var tdEstados=buildMejorasTDDesdeBD(bdRows);
+    var tdEstado=buildMejorasEstadoDesdeBD(bdRows);
+    if(tdEstados) data.MEJORAS_TD_ESTADOS=tdEstados;
+    if(tdEstado) data.MEJORAS_ESTADO=tdEstado;
+  }
+
+  if(!data || !data.KPIs_HTML) throw new Error('El Excel no contiene la hoja KPIs_HTML.');
+
+  try { data.IMAGENES_FOTOS=await leerFotosInsertadas(buffer, workbook); }
+  catch(err){ console.warn('No se pudieron extraer imágenes insertadas en el Excel',err);data.IMAGENES_FOTOS={}; }
+
+  // El Excel de GitHub es la fuente principal. Los datos embebidos en el HTML
+  // solo quedan como respaldo si el archivo no puede cargarse.
+  BD_EXCEL=data;
+  if(window.actualizarPaginasProyectos) window.actualizarPaginasProyectos();
+  applyDashboardConfigData();
+
+  var remoto=Array.isArray(BD_EXCEL.MEJORAS_PROGRAMACION)
+    ? BD_EXCEL.MEJORAS_PROGRAMACION.filter(function(r){return r && Object.keys(r).length;})
+    : [];
+
+  if(!remoto.length){
+    throw new Error('El Excel no contiene datos en la hoja MEJORAS_PROGRAMACION.');
+  }
+
+  // Conserva exactamente las filas y columnas del Excel remoto.
+  BD_EXCEL.MEJORAS_PROGRAMACION=remoto;
+
+  syncMejorasTableSchema();
+  applyExcelToArrays();
+  applyKpisExcel();
+  renderPresupuestoExcel();
+  renderTopAulaExcel();
+  renderMejorasEstadoExcel();
+  updateProjectDetailExcel('sec-proyectos-huanuco','Nuevo Campus Huánuco - ITSE - 14/08');
+  updateProjectDetailExcel('sec-proyectos-huamanga','Nuevo Campus Huamanga – ITSE – 2/10');
+  updateProjectDetailExcel('sec-proyectos-juliaca','Nuevo Campus Juliaca – ITSE - 18/11');
+  updateProjectDetailExcel('sec-proyectos-limanorte','Nuevo Edificio Campus Lima Norte (Salud) – Por definir ITSE');
+  if(window.actualizarPaginasProyectos) window.actualizarPaginasProyectos();
+  updateImplementacionesExcel();
+  applyConfigExcel();
+  updateExecutiveSummary();
+
+  // Fuerza el render de la tabla después de leer el Excel.
+  renderMejorasDesdeExcel();
+  applyExcelHeaderLabels();
+  var status=document.getElementById('mejorasDataStatus');
+  if(status) status.textContent='Excel conectado · MEJORAS_PROGRAMACION · '+remoto.length+' sedes cargadas.';
+}
+function updateExecutiveSummary(){
+  // El Resumen Ejecutivo toma sus indicadores directamente de las demás pestañas.
+  // Así evita valores fijos y se mantiene sincronizado cuando se actualiza el Excel.
+  var qn=document.querySelectorAll('#sec-resumen .quicknav-card');
+  var cards=document.querySelectorAll('#sec-resumen .gallery-card');
+
+  function kpiText(sectionId, sourceLabel){
+    var label=document.querySelector('#'+sectionId+' [data-source-label="'+sourceLabel+'"]');
+    if(!label) return '';
+    var card=label.closest('.kpi-card');
+    var el=card ? card.querySelector('.num') : null;
+    return el ? el.textContent.trim() : '';
+  }
+  function numFromText(v){
+    if(!v) return 0;
+    var s=String(v).replace(/[^0-9,.-]/g,'').replace(/,/g,'');
+    var n=parseFloat(s);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  // Limpieza: usa los KPIs visibles de la pestaña Cobertura.
+  var coverage=numFromText(kpiText('sec-limpieza-cobertura','Cobertura total'));
+  var prog=numFromText(kpiText('sec-limpieza-cobertura','Dotación programada (turnos)'));
+
+  // Operaciones: usa el KPI de incidencias y el cumplimiento de Rondas.
+  var incidencias=kpiText('sec-operaciones-aula911','# incidencias') || '0';
+  var rondas=numFromText(kpiText('sec-operaciones-rondas','% cumplimiento'));
+
+  // Proyectos: usa directamente los KPIs de la pestaña Proyectos.
+  var proyectos=numFromText(kpiText('sec-proyectos-resumen','Proyectos'));
+  var enProceso=numFromText(kpiText('sec-proyectos-resumen','En proceso'));
+  var pendientes=numFromText(kpiText('sec-proyectos-resumen','Pendientes'));
+
+  // Iniciativas: calcula el total y % ejecutado desde los KPIs de la pestaña
+  // Resumen de Iniciativas Estratégicas, no desde valores fijos.
+  var totalMej=numFromText((document.querySelector('#sec-mejoras-resumen [data-mej-status="Total"]') || {textContent:'0'}).textContent || '0');
+  var ejecutado=numFromText((document.querySelector('#sec-mejoras-resumen [data-mej-status="Ejecutado"]') || {textContent:'0'}).textContent || '0');
+  var ejecutPct=totalMej ? Math.round((ejecutado/totalMej)*100) : 0;
+
+  // Implementación Listo: usa los KPIs de su propia pestaña.
+  var listo=numFromText(kpiText('sec-listo-resumen','Registros'));
+  var operativos=numFromText(kpiText('sec-listo-resumen','Operativos'));
+
+  if(qn[0]) qn[0].querySelector('.qn-meta').textContent=Math.round(coverage)+'% cobertura · '+Math.round(prog).toLocaleString('es-PE')+' turnos programados';
+  if(qn[1]) qn[1].querySelector('.qn-meta').textContent=incidencias+' incidencias · '+rondas+'% cumplimiento de rondas';
+  if(qn[2]) qn[2].querySelector('.qn-meta').textContent=proyectos+' proyectos · '+enProceso+' en proceso · '+pendientes+' pendientes';
+  if(qn[3]) qn[3].querySelector('.qn-meta').textContent=totalMej.toLocaleString('es-PE')+' iniciativas · '+ejecutPct+'% ejecutado';
+  if(qn[4]) qn[4].querySelector('.qn-meta').textContent=listo+' registros · '+operativos+' operativos';
+
+  if(cards[0]) cards[0].querySelector('.gc-num').textContent=proyectos.toLocaleString('es-PE');
+  if(cards[1]) cards[1].querySelector('.gc-num').textContent=totalMej.toLocaleString('es-PE');
+  if(cards[2]) cards[2].querySelector('.gc-num').textContent=listo.toLocaleString('es-PE');
+
+  var intro=document.querySelector('#sec-resumen .section-intro p');
+  if(intro) intro.textContent='Análisis consolidado de limpieza, operaciones, proyectos, iniciativas estratégicas e implementación Listo · 2026';
+}
+
+function renderTodo(){
+  renderCobertura();
+  renderAula911();
+  renderRondas();
+  renderProyectos();
+  renderMejoras();
+  renderListo();
+  updateExecutiveSummary();
+}
+
+async function refrescarDashboardDesdeExcel(){
+  try{
+    await cargarExcelGitHub();
+    renderTodo();
+    console.info('Dashboard actualizado desde Excel de GitHub:',new Date().toLocaleTimeString('es-PE'));
+  }catch(err){
+    var status=document.getElementById('mejorasDataStatus');
+    if(status) status.textContent='';
+    console.warn('No se pudo leer el Excel de GitHub; se mantienen los últimos datos disponibles.',err);
+  }
+}
+
+async function initDashboardData(){
+  await refrescarDashboardDesdeExcel();
+
+  // Comprueba periódicamente si el Excel reemplazado en GitHub ya está disponible.
+  setInterval(refrescarDashboardDesdeExcel,15000);
+}
+
+
+/* ---------- DATA: Cobertura (Limpieza) ---------- */
+var COBERTURA = [["LIMA","SJL I",9,8,0,9,8,0,0,0,0,0,100],["LIMA","ALMACEN CENTRAL",1,0,0,1,0,0,0,0,0,0,100],["LIMA","JARRITA",3,2,0,3,2,0,0,0,0,0,100],["LIMA","TORRE NUEVA",15,15,8,15,15,8,0,0,0,0,100],["LIMA","LIMA NORTE",19,19,12,19,19,12,0,0,0,0,100],["PROVINCIA","AREQUIPA POSTGRADO",1,2,0,1,2,0,0,0,0,0,100],["PROVINCIA","CHIMBOTE",16,10,0,16,10,0,0,0,0,0,100],["PROVINCIA","PIURA",15,15,8,15,15,8,0,0,0,0,100],["PROVINCIA","TRUJILLO",8,7,0,8,7,0,0,0,0,0,100],["PROVINCIA","HUANCAYO",13,8,0,13,8,0,0,0,0,0,100],["PROVINCIA","HUANUCO",1,0,0,1,0,0,0,0,0,0,100],["PROVINCIA","IQUITOS",9,9,0,9,9,0,0,0,0,0,100],["PROVINCIA","PUCALLPA",10,9,0,10,9,0,0,0,0,0,100],["PROVINCIA","ICA",17,18,0,16,18,0,1,0,0,1,97],["LIMA","TORRE II",9,10,5,9,9,5,0,1,0,1,96],["PROVINCIA","TACNA",10,8,0,10,7,0,0,1,0,1,94],["LIMA","ATE",18,18,9,16,18,8,2,0,1,3,93],["PROVINCIA","CHICLAYO",18,17,8,18,14,8,0,3,0,3,93],["LIMA","PACIFICO",7,6,0,7,5,0,0,1,0,1,92],["LIMA","LIMA SUR",23,23,12,23,18,12,0,5,0,5,91],["LIMA","SEDE CENTRAL",9,8,5,8,7,5,1,1,0,2,91],["LIMA","OFICINAS ADMINISTRATIVA",8,1,0,7,1,0,1,0,0,1,89],["PROVINCIA","AREQUIPA I",12,9,5,10,8,5,2,1,0,3,88],["LIMA","SJL II",9,8,0,8,7,0,1,1,0,2,88],["PROVINCIA","AREQUIPA III",8,7,0,7,6,0,1,1,0,2,87],["PROVINCIA","AREQUIPA II",11,9,5,7,9,5,4,0,0,4,84],["LIMA","EPG SALAVERRY",2,3,1,2,2,1,0,1,0,1,83],["LIMA","JOSE DIAZ",4,4,0,3,3,0,1,1,0,2,75]];
+var COBERTURA_TOTAL = ["","Total",285,253,78,271,236,77,14,17,1,32,95];
+
+function renderCobertura(){
+  var body = document.querySelector('#tblCobertura tbody');
+  var q = (document.getElementById('cobSearch').value||'').toLowerCase();
+  var zona = document.getElementById('cobZona').value;
+  var rows = COBERTURA.filter(function(r){
+    var matchQ = r[1].toLowerCase().indexOf(q) !== -1;
+    var matchZ = !zona || r[0]===zona;
+    return matchQ && matchZ;
+  });
+  var html = rows.map(function(r){
+    return '<tr><td>'+r[0]+'</td><td class="name-cell">'+r[1]+'</td>'+
+      '<td class="tabular">'+r[2]+'</td><td class="tabular">'+r[3]+'</td><td class="tabular">'+r[4]+'</td>'+
+      '<td class="tabular">'+r[5]+'</td><td class="tabular">'+r[6]+'</td><td class="tabular">'+r[7]+'</td>'+
+      '<td class="tabular">'+r[8]+'</td><td class="tabular">'+r[9]+'</td><td class="tabular">'+r[10]+'</td>'+
+      '<td class="tabular">'+r[11]+'</td><td><span class="pill '+pillFor(r[12])+'">'+r[12]+'%</span></td></tr>';
+  }).join('');
+  if(!zona && !q){
+    var t = COBERTURA_TOTAL;
+    html += '<tr class="total-row"><td></td><td class="name-cell">Total</td>'+
+      '<td class="tabular">'+t[2]+'</td><td class="tabular">'+t[3]+'</td><td class="tabular">'+t[4]+'</td>'+
+      '<td class="tabular">'+t[5]+'</td><td class="tabular">'+t[6]+'</td><td class="tabular">'+t[7]+'</td>'+
+      '<td class="tabular">'+t[8]+'</td><td class="tabular">'+t[9]+'</td><td class="tabular">'+t[10]+'</td>'+
+      '<td class="tabular">'+t[11]+'</td><td><span class="pill '+pillFor(t[12])+'">'+t[12]+'%</span></td></tr>';
+  }
+  body.innerHTML = html || '<tr><td colspan="13" style="text-align:center; color:var(--muted); padding:20px;">Sin resultados</td></tr>';
+}
+
+/* ---------- DATA: Detalle por campus (Aula 911) ---------- */
+var AULA911 = [["CAMPUS CHIMBOTE", 1.86, 2.95, 4.9, 4.7, 0], ["CAMPUS TRUJILLO", 1.98, 3.4, 5.4, 5.0, 0], ["CAMPUS PIURA", 2.54, 4.1, 6.6, 4.8, 0], ["CAMPUS AREQUIPA", 2.17, 4.07, 6.9, 4.8, 0], ["Tacna y Arica", 1.94, 4.34, 6.3, 4.8, 1], ["Parra", 3.14, 3.64, 6.8, 4.8, 1], ["Parra 2", 3.22, 4.53, 7.7, 4.6, 1], ["CAMPUS IQUITOS", 2.59, 4.38, 7.0, 4.8, 0], ["CAMPUS HUANCAYO", 2.8, 4.34, 7.1, null, 0], ["CAMPUS ATE UTP", 1.7, 5.81, 7.4, 4.8, 0], ["CAMPUS CHICLAYO", 4.16, 3.54, 7.7, 4.6, 0], ["CAMPUS SAN JUAN DE LURIGANCHO", 4.15, 3.48, 7.7, 4.4, 0], ["CAMPUS ICA", 5.53, 2.79, 8.2, 3.2, 0], ["CAMPUS LIMA", 4.13, 4.17, 8.3, 3.8, 0], ["Torre Petit Thouars", 1.94, 2.63, 4.6, 3.4, 1], ["Edificio Pacífico", 2.27, 3.76, 6.0, 4.4, 1], ["Torre Arequipa", 4.31, 4.06, 8.4, null, 1], ["Sede Central", 7.85, 6.7, 14.5, 3.4, 1], ["CAMPUS PUCALLPA", 7.01, 2.19, 9.3, 4.8, 0], ["CAMPUS TACNA", 3.67, 6.13, 9.8, 5.0, 0], ["CAMPUS LIMA NORTE UTP", 9.03, 7.46, 16.6, 4.2, 0], ["CAMPUS LIMA SUR UTP", 10.28, 7.28, 17.5, 4.4, 0]];
+var AULA911_TOTAL = ["Total",4.72,4.69,9.4,4.5];
+
+function renderAula911(){
+  var body = document.getElementById('tblAula911');
+  var html = AULA911.map(function(r){
+    var cls = r[5] ? 'child-row' : '';
+    var val = r[4]===null ? '<span style="color:var(--muted-2)">—</span>' : '<span class="stars">'+starsHTML(r[4])+'</span> <span class="tabular" style="color:var(--muted); font-size:11.5px;">'+r[4].toFixed(1)+'</span>';
+    return '<tr class="'+cls+'"><td class="name-cell">'+r[0]+'</td><td class="tabular">'+r[1].toFixed(2)+'</td><td class="tabular">'+r[2].toFixed(2)+'</td><td class="tabular">'+r[3].toFixed(1)+'</td><td>'+val+'</td></tr>';
+  }).join('');
+  var t = AULA911_TOTAL;
+  html += '<tr class="total-row"><td class="name-cell">'+t[0]+'</td><td class="tabular">'+t[1].toFixed(2)+'</td><td class="tabular">'+t[2].toFixed(2)+'</td><td class="tabular">'+t[3].toFixed(1)+'</td><td><span class="stars">'+starsHTML(t[4])+'</span> <span class="tabular" style="color:var(--muted); font-size:11.5px;">'+t[4].toFixed(1)+'</span></td></tr>';
+  body.innerHTML = html;
+  document.getElementById('starsGeneral').innerHTML = starsHTML(4.5);
+}
+
+/* ---------- DATA: Cumplimiento rondas ---------- */
+var RONDAS = [["05. UTP Lima Sur", 20, 16, 2464, 2753, 95, 0], ["04. UTP Ate", 22, 12, 4638, 6058, 94, 0], ["03. UTP SJL", 24, 9, 5057, 6152, 92, 0], ["11. UTP Huancayo", 16, 7, 5026, 4575, 89, 0], ["07. UTP Chiclayo", 53, 16, 10504, 11064, 83, 0], ["01. UTP Lima Centro", 90, 33, 14434, 15220, 82, 0], ["03. UTP Lima Centro Torre Petit Thouars", 19, 7, 5418, 5287, 97, 1], ["01. UTP Lima Centro Sede Central", 36, 9, 1930, 1884, 84, 1], ["04. UTP Lima Centro Torre Pacífico", 13, 7, 3812, 3147, 82, 1], ["02. UTP Lima Centro Torre Arequipa", 22, 12, 3274, 4902, 59, 1], ["06. UTP Arequipa", 65, 23, 14327, 14839, 80, 0], ["02. UTP Arequipa Parra I", 22, 9, 4469, 4938, 88, 1], ["03. UTP Arequipa Parra II", 32, 6, 6624, 7100, 83, 1], ["01. UTP Arequipa Tacna y Arica", 11, 10, 3234, 2801, 59, 1], ["09. UTP Piura", 17, 13, 4976, 4255, 79, 0], ["13. UTP Iquitos", 42, 6, 9644, 10041, 76, 0], ["14. UTP Pucallpa", 27, 6, 10800, 17449, 74, 0], ["02. UTP Lima Norte", 38, 17, 4167, 3294, 74, 0], ["12. UTP Trujillo", 21, 8, 6846, 5891, 66, 0], ["08. UTP Ica", 31, 13, 4776, 3236, 63, 0], ["10. UTP Chimbote", 17, 10, 10472, 7043, 61, 0], ["15. UTP Tacna", 66, 6, 12426, 2643, 20, 0]];
+var RONDAS_TOTAL = ["Total",549,195,120557,114513,72];
+
+function renderRondas(){
+  var body = document.getElementById('tblRondas');
+
+  function cleanSede(name){
+    return String(name).replace(/^\d+\.\s*/, '');
+  }
+
+  function cumplimientoClass(pct){
+    if(pct >= 90) return 'cumpl-green';
+    if(pct >= 70) return 'cumpl-amber';
+    return 'cumpl-red';
+  }
+
+  var html = RONDAS.map(function(r){
+    var cls = r[6] ? 'child-row' : '';
+    var ccls = cumplimientoClass(r[5]);
+    return '<tr class="'+cls+'">'+
+      '<td class="name-cell">'+cleanSede(r[0])+'</td>'+
+      '<td class="tabular">'+fmt(r[1])+'</td>'+
+      '<td class="tabular">'+fmt(r[2])+'</td>'+
+      '<td class="tabular">'+fmt(r[3])+'</td>'+
+      '<td class="tabular">'+fmt(r[4])+'</td>'+
+      '<td class="rondas-cumplimiento '+ccls+'"><span class="pct-value">'+r[5]+'%</span></td>'+
+    '</tr>';
+  }).join('');
+
+  var t = RONDAS_TOTAL;
+  var tccls = cumplimientoClass(t[5]);
+  html += '<tr class="total-row">'+
+    '<td class="name-cell">'+t[0]+'</td>'+
+    '<td class="tabular">'+fmt(t[1])+'</td>'+
+    '<td class="tabular">'+fmt(t[2])+'</td>'+
+    '<td class="tabular">'+fmt(t[3])+'</td>'+
+    '<td class="tabular">'+fmt(t[4])+'</td>'+
+    '<td class="rondas-cumplimiento '+tccls+'"><span class="pct-value">'+t[5]+'%</span></td>'+
+  '</tr>';
+
+  body.innerHTML = html;
+}
+
+/* ---------- DATA: Proyectos resumen ---------- */
+var PROYECTOS = [["Nuevo Edificio Campus Lima Norte (Salud) – Por definir ITSE","En proceso",93,94,"SET 26","-","-"],["Laboratorios Salud Campus Lima Norte – ETAPA I – Pendiente ITSE","En proceso",100,100,"SET 26","Si","-"],["Laboratorios de Técnicas Dietéticas y Terapia (Iquitos –Pucallpa)","En proceso",100,50,"SET 26","-","-"],["Nuevo Campus Huánuco - ITSE - 14/08","En proceso",95,98,"OCT 26","-","-"],["Nuevo Campus Huamanga – ITSE – 2/10","En proceso",90,50,"OCT 26","-","-"],["Nuevo Campus Juliaca – ITSE - 18/11","En proceso",66,20,"NOV 26","-","-"],["Nuevos Laboratorios de Hotelería y Turismo – Lima Centro","En proceso",15,0,"ENE 27","-","-"],["Nuevos Laboratorios de Odontología – Lima Centro - Jarrita","En proceso",15,0,"MAR 27","-","-"],["Nuevo Campus Cusco","Pendiente",0,0,"JUL 27","-","-"],["Ampliación Campus Huancayo","Pendiente",0,0,"AGO 27","-","-"],["Ampliación Campus Piura","Pendiente",0,0,"AGO 27","-","-"],["Remodelación de Saco Oliveros","Pendiente",0,0,"ENE 27","-","-"],["Clínica Odontológica – Guzman Blanco","Pendiente",0,0,"AGO 27","-","-"],["Idat Campus SJL","Pendiente",0,0,"MAR 27","-","-"],["Idat Campus SJM","Pendiente",0,0,"MAR 27","-","-"],["Idat Chiclayo","Pendiente",0,0,"MAR 27","-","-"],["Medicina Ica","Pendiente",0,0,"MAR 27","-","-"],["Medicina Trujillo","Pendiente",0,0,"MAR 27","-","-"],["Medicina Piura","Pendiente",0,0,"MAR 27","-","-"]];
+
+function progressCell(pct){
+  return '<div class="progress-mini"><div class="track"><div class="fill" style="width:'+pct+'%"></div></div><div class="pct tabular">'+pct+'%</div></div>';
+}
+
+function renderProyectos(){
+  var body = document.getElementById('tblProyectos');
+  var q = (document.getElementById('proySearch').value||'').toLowerCase();
+  var estado = document.getElementById('proyEstado').value;
+  var rows = PROYECTOS.filter(function(r){
+    return r[0].toLowerCase().indexOf(q)!==-1 && (!estado || r[1]===estado);
+  });
+  body.innerHTML = rows.map(function(r){
+    var estCls = r[1]==='En proceso' ? 'pill-green' : 'pill-neutral';
+    return '<tr><td class="name-cell">'+r[0]+'</td><td><span class="pill '+estCls+'">'+r[1]+'</span></td><td>'+progressCell(r[2])+'</td><td>'+progressCell(r[3])+'</td><td>'+r[4]+'</td><td>'+r[5]+'</td><td>'+r[6]+'</td></tr>';
+  }).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">Sin resultados</td></tr>';
+}
+
+/* ---------- DATA: Mejoras matriz ---------- */
+
+var LISTO = [["LC – Torre Tecnológica Arequipa (I)",100,100,"Sí","Mar-26","No","-"],["LC – Sede Central (I)",100,100,"Sí","Mar-26","Sí","6/04/2026"],["LC – Torre II (I)",100,100,"Sí","Mar-26","No","-"],["LS – Piso 1 (I)",100,100,"Sí","Mar-26","No","-"],["LS – Piso 10 (I)",100,100,"Sí","Mar-26","No","-"],["Ica (I)",100,100,"Sí","Mar-26","No","-"],["Arequipa – Tacna y Arica (I)",100,100,"Sí","Mar-26","No","-"],["LC – Pacífico (II)",100,100,"Sí","Mar-26","Sí","13/04/2026"],["SJL (II)",100,100,"Sí","Mar-26","Sí","30/03/2026"],["Arequipa – Parra 2 (II)",100,100,"Sí","Mar-26","Sí","30/03/2026"],["Trujillo (II)",100,100,"Sí","Jun-26","No","-"],["Lima Norte (II) – Pendiente",100,0,"-","-","-","-"],["Chiclayo (II)",100,0,"-","Oct-26","-","-"],["ATE (II)",100,40,"-","Oct-26","",""],["Pucallpa (III)",100,0,"-","Nov-26","-","-"],["Iquitos (III)",90,0,"-","Nov-26","-","-"],["Chimbote (III)",100,0,"-","Nov-26","-","-"],["Resto de campus (IV)",0,0,"-","-","-","-"]];
+
+function renderListo(){
+  var body = document.getElementById('tblListo');
+  var q = (document.getElementById('listoSearch').value||'').toLowerCase();
+  var rows = LISTO.filter(function(r){ return r[0].toLowerCase().indexOf(q)!==-1; });
+  body.innerHTML = rows.map(function(r){
+    var opCls = r[3]==='Sí' ? 'pill-green' : (r[3]==='—' ? 'pill-neutral' : 'pill-amber');
+    var obsCls = r[5]==='Sí' ? 'pill-amber' : 'pill-neutral';
+    return '<tr><td class="name-cell">'+r[0]+'</td><td>'+progressCell(r[1])+'</td><td>'+progressCell(r[2])+'</td><td><span class="pill '+opCls+'">'+r[3]+'</span></td><td>'+r[4]+'</td><td><span class="pill '+obsCls+'">'+r[5]+'</span></td><td>'+r[6]+'</td></tr>';
+  }).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--muted); padding:20px;">Sin resultados</td></tr>';
+}
+
+/* ---------- Nav / routing ---------- */
+var SECTION_META = {
+  'resumen': {eyebrow:'Proyectos operacionales', title:'Resumen ejecutivo'},
+  'limpieza-cobertura': {eyebrow:'Limpieza', title:'Cobertura'},
+  'limpieza-presupuesto': {eyebrow:'Limpieza', title:'Presupuesto y penalidades'},
+  'operaciones-aula911': {eyebrow:'Operaciones', title:'Aula 911'},
+  'operaciones-rondas': {eyebrow:'Operaciones', title:'Rondas'},
+  'proyectos-resumen': {eyebrow:'Proyectos 2026', title:'Resumen'},
+  'proyectos-huanuco': {eyebrow:'Proyectos 2026', title:'Campus Huánuco'},
+  'proyectos-huamanga': {eyebrow:'Proyectos 2026', title:'Campus Huamanga'},
+  'proyectos-juliaca': {eyebrow:'Proyectos 2026', title:'Campus Juliaca'},
+  'proyectos-limanorte': {eyebrow:'Proyectos 2026', title:'Campus Lima Norte'},
+  'mejoras-resumen': {eyebrow:'INICIATIVAS ESTRATÉGICAS 2026', title:'Resumen'},
+  'mejoras-ate': {eyebrow:'INICIATIVAS ESTRATÉGICAS 2026', title:'Implementaciones'},
+  'listo-resumen': {eyebrow:'Implementación Listo', title:'Resumen'},
+  'listo-ate': {eyebrow:'Implementación Listo', title:'Ate'}
+};
+
+function goTo(target){
+  document.querySelectorAll('.section').forEach(function(s){ s.classList.remove('active'); });
+  var sec = document.getElementById('sec-'+target);
+  if(sec) sec.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(b){ b.classList.toggle('active', b.dataset.target===target); });
+  var meta = SECTION_META[target];
+  if(meta){
+    document.getElementById('topEyebrow').textContent = meta.eyebrow;
+    document.getElementById('topTitle').textContent = meta.title;
+  }
+  document.getElementById('content').scrollTop = 0;
+  window.scrollTo(0,0);
+  document.getElementById('sidebar').classList.remove('open');
+}
+
+document.addEventListener('click', function(e){
+  var navBtn = e.target.closest('[data-target]');
+  if(navBtn){ goTo(navBtn.dataset.target); return; }
+  var navCard = e.target.closest('[data-nav]');
+  if(navCard){ goTo(navCard.dataset.nav); return; }
+});
+
+document.getElementById('menuToggle').addEventListener('click', function(){
+  document.getElementById('sidebar').classList.toggle('open');
+});
+
+['cobSearch','cobZona'].forEach(function(id){ document.getElementById(id).addEventListener('input', renderCobertura); document.getElementById(id).addEventListener('change', renderCobertura); });
+['proySearch','proyEstado'].forEach(function(id){ document.getElementById(id).addEventListener('input', renderProyectos); document.getElementById(id).addEventListener('change', renderProyectos); });
+document.getElementById('mejSearch').addEventListener('input', renderMejoras);
+(function(){
+  var wrap=document.getElementById('mejEstadoMulti'), trigger=document.getElementById('mejEstadoTrigger'), menu=document.getElementById('mejEstadoMenu');
+  if(!wrap||!trigger||!menu)return;
+  trigger.addEventListener('click',function(e){e.stopPropagation();var open=wrap.classList.toggle('open');trigger.setAttribute('aria-expanded',open?'true':'false');});
+  menu.addEventListener('click',function(e){e.stopPropagation();});
+  menu.querySelectorAll('input[type="checkbox"]').forEach(function(cb){cb.addEventListener('change',function(){updateMejorasEstadoTrigger();renderMejoras();});});
+  document.addEventListener('click',function(){wrap.classList.remove('open');trigger.setAttribute('aria-expanded','false');});
+  updateMejorasEstadoTrigger();
+})();
+document.getElementById('listoSearch').addEventListener('input', renderListo);
+
+/* ---------- Init ---------- */
+renderTodo();
+initDashboardData();
+
+</script>
+
+<script id="ssgg-cover-navigation">
+(function(){
+  var cover = document.getElementById('coverPage');
+  var button = document.getElementById('openOperationalProjects');
+  var app = document.querySelector('.app');
+  var backButton = document.getElementById('backToCover');
+
+  if(!cover || !button || !app) return;
+
+  button.addEventListener('click', function(){
+    cover.classList.add('is-hidden');
+    app.style.display = 'flex';
+    window.scrollTo(0,0);
+  });
+
+  if(backButton){
+    backButton.addEventListener('click', function(){
+      cover.classList.remove('is-hidden');
+      app.style.display = 'none';
+      window.scrollTo(0,0);
+    });
+  }
+})();
+</script>
+
+
+<script id="implementaciones-sede-filter">
+(function(){
+  var input = document.getElementById('implementacionesSede');
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#sec-mejoras-ate .implementacion-tab'));
+  if(!input || !cards.length) return;
+
+  cards.forEach(function(card){
+    var titleEl = card.querySelector('.implementacion-title');
+    var title = titleEl ? titleEl.textContent.trim() : '';
+    var sede = title.indexOf('|') >= 0 ? title.split('|')[0].trim() : title;
+    card.dataset.sede = sede;
+  });
+
+  input.addEventListener('input', function(){
+    var q = input.value.trim().toLowerCase();
+    cards.forEach(function(card){
+      var sede = (card.dataset.sede || '').toLowerCase();
+      card.style.display = (!q || sede.indexOf(q) !== -1) ? '' : 'none';
+    });
+  });
+})();
+</script>
+<script id="dynamic-projects-engine">
+(function(){
+'use strict';
+const INITIAL_DETAILS=[{"campus": "Campus Huánuco", "descripcion": "1 semisótano · 5 pisos · 1 azotea", "avance_obra_pct": 99, "avance_compras_pct": 100, "avance_implementacion_pct": 95, "fecha_objetivo_texto": "OCT 26", "url_seguimiento": "https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-sede-utp-huanuco-etapa-1&tab=p1"}, {"campus": "Campus Huamanga", "descripcion": "1 sótano · 5 pisos · 1 azotea", "avance_obra_pct": 98, "avance_compras_pct": 100, "avance_implementacion_pct": 91, "fecha_objetivo_texto": "OCT 26", "url_seguimiento": "https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-sede-utp-huamanga-etapa-1&tab=p1"}, {"campus": "Campus Juliaca", "descripcion": "1 sótano · 5 pisos · 1 azotea", "avance_obra_pct": 87, "avance_compras_pct": 92.5, "avance_implementacion_pct": 35.5, "fecha_objetivo_texto": "NOV 26", "url_seguimiento": "https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-sede-utp-juliaca-etapa-1&tab=p1"}, {"campus": "Campus Lima Norte", "descripcion": "4 sótanos · 1 semisótano · 7 pisos · 1 azotea", "avance_obra_pct": 98, "avance_compras_pct": 95, "avance_implementacion_pct": 96.5, "fecha_objetivo_texto": "SET 26", "url_seguimiento": "https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/?p=implementacion-nueva-torre-utp-lima-norte&tab=p1"}, {"campus": "Proyecto Saco Olivero", "descripcion": "1 semisótano · 9 pisos · 1 azotea", "avance_obra_pct": 0, "avance_compras_pct": 0, "avance_implementacion_pct": 0, "fecha_objetivo_texto": "DIC 15", "url_seguimiento": "https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/"}];
+const EXISTING_PROJECTS=["Nuevo Edificio Campus Lima Norte (Salud) – Por definir ITSE", "Laboratorios Salud Campus Lima Norte – ETAPA I – Pendiente ITSE", "Laboratorios de Técnicas Dietéticas y Terapia (Iquitos –Pucallpa)", "Nuevo Campus Huánuco - SUNEDU - 12/10", "Nuevo Campus Huamanga – SUNEDU 29/10", "Nuevo Campus Juliaca – ITSE - 18/11", "Nuevos Laboratorios de Hotelería y Turismo – Lima Centro - ITSE 09/12", "Nuevos Laboratorios de Odontología – Lima Centro - Jarrita", "Nuevo Campus Cusco", "Ampliación Campus Huancayo", "Ampliación Campus Piura", "Remodelación de Saco Oliveros", "Clínica Odontológica – Guzman Blanco", "Idat Campus SJL", "Idat Campus SJM", "Idat Chiclayo", "Medicina Ica", "Medicina Trujillo", "Medicina Piura"];
+const DEFAULT_IMAGES={"saco olivero": ["img/saco-olivero.webp", "img/imagen-64.webp"]};
+const KNOWN={ 'campus huanuco':'proyectos-huanuco','campus huamanga':'proyectos-huamanga','campus juliaca':'proyectos-juliaca','campus lima norte':'proyectos-limanorte'};
+function norm(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();}
+function safe(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function pct(v){let n=Number(String(v??'0').replace(',','.').replace('%',''));if(!Number.isFinite(n))n=0;if(n>0&&n<=1&&String(v).includes('.'))n*=100;return Math.min(100,Math.max(0,n));}
+function displayPct(v){let n=pct(v);return (Number.isInteger(n)?String(n):n.toFixed(1).replace(/\.0$/,''))+'%';}
+function idFor(row){const n=norm(row.campus);return KNOWN[n]||'proyectos-auto-'+n.replace(/ /g,'-');}
+function getData(){
+ const details=(typeof BD_EXCEL!=='undefined'&&Array.isArray(BD_EXCEL.PROYECTO_DETALLE)&&BD_EXCEL.PROYECTO_DETALLE.some(r=>r.campus))?BD_EXCEL.PROYECTO_DETALLE:INITIAL_DETAILS;
+ const output=details.map(r=>({...r}));
+ const projects=(typeof BD_EXCEL!=='undefined'&&Array.isArray(BD_EXCEL.PROYECTOS))?BD_EXCEL.PROYECTOS:[];
+ // Un enlace especificado en PROYECTOS se puede utilizar también para las fichas detalladas con el mismo nombre.
+ output.forEach(d=>{if(d.url_seguimiento)return;const match=projects.find(p=>norm(p.proyecto)===norm(d.campus));if(match&&match.url_seguimiento)d.url_seguimiento=match.url_seguimiento;});
+ // Cada proyecto que se agregue al final del portafolio genera su propia ficha,
+ // incluso si todavía no se ha completado la hoja PROYECTO_DETALLE.
+ projects.filter(r=>String(r.proyecto||'').trim()&&!EXISTING_PROJECTS.some(name=>norm(name)===norm(r.proyecto))).forEach(r=>{
+  const name=String(r.proyecto).trim();
+  if(output.some(d=>norm(d.campus)===norm(name)))return;
+  output.push({campus:name,descripcion:'Información de ambientes por completar',avance_obra_pct:r.avance_obra_pct||0,avance_compras_pct:r.avance_compras_pct||0,avance_implementacion_pct:(pct(r.avance_obra_pct)+pct(r.avance_compras_pct))/2,fecha_objetivo_texto:r.fecha_objetivo_texto||'Por definir',imagen_principal_url:r.imagen_principal_url||'',imagen_secundaria_url:r.imagen_secundaria_url||'',url_seguimiento:'https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/'});
+ });
+ return output;
+}
+const navGroup=Array.from(document.querySelectorAll('.nav-group')).find(el=>norm(el.querySelector('.nav-group-label')?.textContent)==='proyectos');
+const projectSummary=document.getElementById('sec-proyectos-resumen');
+if(!navGroup||!projectSummary)return;
+let dynamicIds=new Set();
+let insertAfter=projectSummary;
+function photosFor(row){const k=norm(row.campus);const map=(typeof BD_EXCEL!=='undefined'&&BD_EXCEL.IMAGENES_FOTOS)||{};return map[k]||[];}
+// Los proyectos anteriores a Saco Olivero conservan sus fotos originales.
+const DRIVE_IMAGE_START='proyecto saco olivero';
+function isDriveProject(row){
+ const k=norm(row.campus);
+ if(k.includes('saco olivero')||k.includes('saco oliveros'))return true;
+ const details=(typeof BD_EXCEL!=='undefined'&&Array.isArray(BD_EXCEL.PROYECTO_DETALLE))?BD_EXCEL.PROYECTO_DETALLE:INITIAL_DETAILS;
+ const ix=details.findIndex(r=>norm(r.campus).includes('saco olivero'));
+ const current=details.findIndex(r=>norm(r.campus)===k);
+ if(ix>=0 && current>ix)return true;
+ return current<0; // proyecto nuevo agregado automáticamente desde PROYECTOS
+}
+function driveImageURL(value){
+ const v=String(value||'').trim();if(!v)return '';
+ if(/^data:image\//i.test(v))return v;
+ // Convierte el enlace compartido de Drive a un recurso de imagen.
+ const m=v.match(/drive\.google\.com\/file\/d\/([A-Za-z0-9_-]+)/i)||v.match(/[?&]id=([A-Za-z0-9_-]+)/);
+ if(m)return 'https://drive.google.com/thumbnail?id='+encodeURIComponent(m[1])+'&sz=w1600';
+ return /^https?:\/\//i.test(v)?v:'';
+}
+function projectExcelRow(row){
+ const all=(typeof BD_EXCEL!=='undefined'&&Array.isArray(BD_EXCEL.PROYECTOS))?BD_EXCEL.PROYECTOS:[];
+ return all.find(p=>norm(p.proyecto)===norm(row.campus)) || (norm(row.campus).includes('saco olivero')?all.find(p=>norm(p.proyecto).includes('saco olivero')):null);
+}
+function photo(row,field,index){
+ if(isDriveProject(row)){
+  const p=projectExcelRow(row);
+  const val=(row[field]||p?.[field]||'');
+  return driveImageURL(val);
+ }
+ const photos=photosFor(row);const type=index===0?'principal':'secundaria';
+ const found=photos.find(x=>x.tipo===type)||photos[index];if(found)return found.src;
+ const val=String(row[field]||'').trim();if(/^(https?:\/\/|data:image\/)/i.test(val))return val;
+ let k=norm(row.campus);return (k.includes('saco olivero')?DEFAULT_IMAGES['saco olivero'][index]:'');
+}
+function paint(row){
+ const id=idFor(row),old=document.getElementById('sec-'+id);
+ let section=old;
+ if(!section){section=document.createElement('section');section.id='sec-'+id;section.className='section project-detail';section.dataset.dynamicProject='yes';insertAfter.insertAdjacentElement('afterend',section);dynamicIds.add(id);}
+ insertAfter=section;
+ const a=photo(row,'imagen_principal_url',0),b=photo(row,'imagen_secundaria_url',1);
+ if(!old){
+ section.innerHTML=`<div class="section-intro"><p></p></div><div class="project-detail-grid"><div class="project-main-photo"></div><div class="project-detail-side"><div class="project-secondary-photo"></div><div class="project-status-card"><div class="project-status-head"><h2></h2><span class="project-date" data-project-date></span></div>${[['obra','Avance de obra'],['compras','Avance de compras'],['implementacion','Avance de implementación']].map(([k,label])=>`<div class="project-progress-row"><div class="project-progress-label"><span>${label}</span><strong data-kpi="${k}"></strong></div><div class="project-progress-track"><div class="project-progress-fill ${k==='compras'?'project-purchases-fill':''}" data-progress="${k}"></div></div></div>`).join('')}<a class="project-follow-link" rel="noopener noreferrer" target="_blank">Ver seguimiento de implementación →</a></div></div></div>`;
+ }
+ section.querySelector('.section-intro p').textContent=row.descripcion||'Información de ambientes por completar';
+ section.querySelector('.project-status-head h2').textContent=(norm(row.campus).includes('saco olivero')?'PROYECTO SACO OLIVERO':String(row.campus).toUpperCase());
+ section.querySelector('[data-project-date]').textContent=row.fecha_objetivo_texto||'Por definir';
+ for(let [k,column] of [['obra','avance_obra_pct'],['compras','avance_compras_pct'],['implementacion','avance_implementacion_pct']]){
+  const p=pct(row[column]);const label=section.querySelector('[data-kpi="'+k+'"]'); const fill=section.querySelector('[data-progress="'+k+'"]');
+  if(label)label.textContent=displayPct(row[column]);if(fill)fill.style.width=p+'%';
+ }
+ const link=section.querySelector('.project-follow-link');if(link){const name=norm(row.campus);const isExistingSpecific=['campus huanuco','campus huamanga','campus juliaca','campus lima norte'].includes(name);let url=isExistingSpecific?String(row.url_seguimiento||'').trim():'https://seguimiento-proyectos-ops-utp.proyectos-ops-utp.workers.dev/';if(/^https?:\/\//i.test(url)){link.href=url;link.style.display='block';link.textContent='Ver seguimiento de implementación →';link.removeAttribute('aria-disabled');link.classList.remove('project-link-pending');}else{link.removeAttribute('href');link.style.display='block';link.textContent='Seguimiento de implementación por configurar';link.setAttribute('aria-disabled','true');link.classList.add('project-link-pending');}}
+
+ [['.project-main-photo',a,'Imagen principal'],['.project-secondary-photo',b,'Imagen secundaria']].forEach(([selector,url,alt])=>{
+  const target=section.querySelector(selector);if(!target)return;
+  if(url){let node=target.querySelector('img');if(!node){node=document.createElement('img');target.replaceChildren(node);}if(node.getAttribute('src')!==url){node.onerror=function(){this.onerror=null;const ph=document.createElement('div');ph.className='project-photo-empty';ph.textContent='No se pudo cargar la fotografía. Verifica el enlace y permisos de Drive.';this.replaceWith(ph);};node.src=url;}node.alt=alt+' de '+row.campus;}
+  else if(!target.querySelector('img')){target.innerHTML='<div class="project-photo-empty">Fotografía pendiente de agregar</div>';}
+ });
+ // Galería adicional: solo fotografías presentes en IMAGENES_PROYECTOS.
+ let gallery=section.querySelector('.project-additional-gallery');
+ const extras=photosFor(row).filter(x=>x.tipo==='galeria');
+ if(extras.length){
+  if(!gallery){gallery=document.createElement('div');gallery.className='project-additional-gallery';section.appendChild(gallery);}
+  gallery.replaceChildren();
+  const h=document.createElement('h3');h.textContent='Galería de fotografías';gallery.appendChild(h);
+  const grid=document.createElement('div');grid.className='project-extra-grid';gallery.appendChild(grid);
+  extras.forEach(x=>{const im=document.createElement('img');im.src=x.src;im.alt='Fotografía de '+row.campus;im.loading='lazy';grid.appendChild(im);});
+ }else if(gallery)gallery.remove();
+ if(typeof SECTION_META!=='undefined')SECTION_META[id]={eyebrow:'Proyectos 2026',title:norm(row.campus).includes('saco olivero')?'Proyecto Saco Olivero':row.campus};
+ return id;
+}
+function rebuild(){
+ const data=getData().filter(r=>r && String(r.campus||'').trim());
+ const currentIds=new Set(data.map(idFor));
+ for(const id of dynamicIds){if(!currentIds.has(id)){document.getElementById('sec-'+id)?.remove();delete SECTION_META[id];}}
+ dynamicIds=new Set(Array.from(dynamicIds).filter(id=>currentIds.has(id)));
+ navGroup.querySelectorAll('[data-dynamic-nav="yes"]').forEach(el=>el.remove());
+ insertAfter=projectSummary;
+ data.forEach(row=>{
+  const id=paint(row);const existing=navGroup.querySelector('[data-target="'+id+'"]');
+  if(!existing){let btn=document.createElement('button');btn.type='button';btn.className='nav-item';btn.dataset.target=id;btn.dataset.dynamicNav='yes';btn.innerHTML='<span class="dot"></span><span></span>';btn.lastElementChild.textContent=row.campus;navGroup.appendChild(btn);}
+ });
+}
+window.actualizarPaginasProyectos=rebuild;
+rebuild();
+})();
+</script>
+<style>.project-photo-empty{height:100%;min-height:235px;background:var(--bg-soft);color:var(--muted);display:flex;align-items:center;justify-content:center;font-size:13px}.project-detail:has(.project-photo-empty) .project-main-photo{min-height:450px}.content:has(.project-detail.active){max-width:none}</style>
+<style>.project-additional-gallery{margin-top:24px}.project-additional-gallery h3{font-size:17px;margin-bottom:14px}.project-extra-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.project-extra-grid img{width:100%;height:230px;object-fit:cover;border-radius:10px;border:1px solid var(--border)}</style>
+</body>
+</html>
